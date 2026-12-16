@@ -139,6 +139,7 @@ internal fun ExpressiveWordAnimation(
     showSyllableRomanization: Boolean = false,
     prewarmMasks: Boolean = isActiveLine,
     useFixedTone: Boolean = true,
+    revealWords: Boolean = false,
 ) {
     val useOgRtlEngine = remember(mainText) { mainText.containsRtl() || mainText.containsJoinedIndic() }
     if (useOgRtlEngine) {
@@ -158,6 +159,7 @@ internal fun ExpressiveWordAnimation(
             romanizedWords = romanizedWords,
             romanizedText = romanizedText,
             showSyllableRomanization = showSyllableRomanization,
+            revealWords = revealWords,
         )
         return
     }
@@ -751,6 +753,10 @@ internal fun ExpressiveWordAnimation(
                 val cHeight = clusterStatics.height[i]
                 val wordIdx = wordIdxMap[i]
 
+                if (revealWords && isActiveLine && wordIdx >= 0 &&
+                    smoothPosition < (words[effectiveToOriginalIdx[wordIdx]].startTime * 1000).toLong()
+                ) continue
+
                 val alignShift =
                     when (alignment) {
                         TextAlign.Center -> -lineTotalPushes[lineIdx] / 2f
@@ -967,6 +973,7 @@ private fun OgRtlExpressiveWordAnimation(
     romanizedWords: List<WordTimestamp>? = null,
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
+    revealWords: Boolean,
 ) {
     val currentPositionProvider by rememberUpdatedState(positionProvider)
     val density = LocalDensity.current
@@ -1251,6 +1258,9 @@ private fun OgRtlExpressiveWordAnimation(
             val n = clusters.size
             for (idx in 0 until n) {
                 val vc = clusters[idx]
+                if (revealWords && isActiveLine && vc.wordIndex in words.indices &&
+                    positionProvider() < (words[vc.wordIndex].startTime * 1000).toLong()
+                ) continue
                 val isRtlLine = statics.isRtlLine[idx]
                 val lgs = statics.lineStart[idx]
                 val lw = statics.lineWidth[idx]
