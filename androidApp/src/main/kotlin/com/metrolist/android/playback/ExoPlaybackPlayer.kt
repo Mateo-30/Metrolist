@@ -129,6 +129,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -428,6 +429,8 @@ class ExoPlaybackPlayer(
     private var outputRecoveryState = AudioOutputRecoveryState()
     private val a2dpMonitor = BluetoothA2dpMonitor(this.context) { maybeRecoverAudioOutput(a2dpStateChanged = true) }
 
+    private fun shouldHandleAudioFocus() = !Settings.shared.playAlongsideOtherApps && appMayTakeAudioFocus(context)
+
     private fun createPlayer(
         bufferForPlaybackMs: Int = 750,
         bufferForPlaybackAfterRebufferMs: Int = 2_000,
@@ -468,7 +471,7 @@ class ExoPlaybackPlayer(
                 },
             )
         silence.renderersFactory.setEnableAudioOutputPlaybackParameters(Settings.shared.audioTrackPlaybackParams)
-        val handleAudioFocus = role.handlesAudioFocus && appMayTakeAudioFocus(context)
+        val handleAudioFocus = role.handlesAudioFocus && shouldHandleAudioFocus()
         return ExoPlayer
             .Builder(context)
             .setRenderersFactory(silence.renderersFactory)
@@ -1134,6 +1137,11 @@ class ExoPlaybackPlayer(
                 .collect { applyAudioPreferences() }
         }
         attachPlayerListeners(exo)
+        scope.launch {
+            snapshotFlow { Settings.shared.playAlongsideOtherApps }
+                .drop(1)
+                .collect { exo.setAudioAttributes(playbackAudioAttributes, shouldHandleAudioFocus()) }
+        }
         scope.launch {
             ProcessLifecycleOwner
                 .get()
@@ -2756,7 +2764,7 @@ class ExoPlaybackPlayer(
                 },
                 enablePromotedPlayer = {
                     applyPlaybackGains()
-                    candidate.setAudioAttributes(playbackAudioAttributes, appMayTakeAudioFocus(context))
+                    candidate.setAudioAttributes(playbackAudioAttributes, shouldHandleAudioFocus())
                     candidate.playWhenReady = shouldPlay
                 },
             )
@@ -3433,7 +3441,7 @@ class ExoPlaybackPlayer(
                                 ),
                             )
                             applyVideoSurface(candidate, surface)
-                            candidate.setAudioAttributes(playbackAudioAttributes, appMayTakeAudioFocus(context))
+                            candidate.setAudioAttributes(playbackAudioAttributes, shouldHandleAudioFocus())
                             applyPlaybackGains()
                             candidate.playWhenReady = continuePlaying
                         },
