@@ -1379,6 +1379,7 @@ internal class VisualCluster(
     var charDelayMs: Long = 0L,
     var syllableIndex: Int = -1,
     var lastSyllableIndex: Int = syllableIndex,
+    val wordIndex: Int = -1,
 )
 
 internal class ClusterMeta(
@@ -1634,6 +1635,7 @@ internal fun buildVisualClusters(
                     charTranslateYPeak = m.charTranslateYPeak,
                     charDelayMs = m.charDelayMs,
                     syllableIndex = sylIndexFor(m),
+                    wordIndex = m.wordIndex,
                 ),
             )
             idx++
@@ -1687,6 +1689,7 @@ internal fun buildVisualClusters(
                     charDelayMs = 0L,
                     syllableIndex = firstSylIdx,
                     lastSyllableIndex = lastSylIdxForRun,
+                    wordIndex = m.wordIndex,
                 ),
             )
             idx = j + 1
@@ -1745,6 +1748,7 @@ internal fun buildVisualClusters(
                     subLayout = subLayout,
                     syllableIndex = runSylIdx,
                     lastSyllableIndex = lastSylIdxForRun,
+                    wordIndex = m.wordIndex,
                 ),
             )
             idx = j + 1

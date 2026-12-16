@@ -755,7 +755,9 @@ internal fun ExpressiveWordAnimation(
 
                 if (revealWords && isActiveLine && wordIdx >= 0 &&
                     smoothPosition < (words[effectiveToOriginalIdx[wordIdx]].startTime * 1000).toLong()
-                ) continue
+                ) {
+                    continue
+                }
 
                 val alignShift =
                     when (alignment) {
@@ -1255,12 +1257,15 @@ private fun OgRtlExpressiveWordAnimation(
                 }
             val activeUnlitBrush = activeUnlitBrushCache.get(activeUnlitColor)
 
+            val revealPosition = if (revealWords && isActiveLine) currentPositionProvider() else null
             val n = clusters.size
             for (idx in 0 until n) {
                 val vc = clusters[idx]
-                if (revealWords && isActiveLine && vc.wordIndex in words.indices &&
-                    positionProvider() < (words[vc.wordIndex].startTime * 1000).toLong()
-                ) continue
+                if (revealPosition != null && vc.wordIndex in reconstructedWords.indices &&
+                    revealPosition < reconstructedWords[vc.wordIndex].wordStartTimeMs
+                ) {
+                    continue
+                }
                 val isRtlLine = statics.isRtlLine[idx]
                 val lgs = statics.lineStart[idx]
                 val lw = statics.lineWidth[idx]
