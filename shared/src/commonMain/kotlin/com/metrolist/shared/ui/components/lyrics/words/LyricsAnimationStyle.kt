@@ -33,7 +33,7 @@ enum class LyricsAnimationStyle(
             return when (value.uppercase()) {
                 "APPLE" -> APPLE
                 "BRACCATO" -> BRACCATO
-                "EXPRESSIVE", "GLOW", "SLIDE" -> EXPRESSIVE
+                "INSTAGRAM", "EXPRESSIVE", "GLOW", "SLIDE" -> EXPRESSIVE
                 "SIMPLE", "FADE", "KARAOKE" -> SIMPLE
                 "NONE" -> NONE
                 else -> APPLE
@@ -120,6 +120,7 @@ fun WordLevelLyrics(
         LyricsAnimationStyle.EXPRESSIVE -> {
             ExpressiveWordAnimation(
                 useFixedTone = useFixedTone,
+                revealWords = Settings.shared.lyricsAnimationStyle == "Instagram",
                 mainText = mainText,
                 words = words,
                 isActiveLine = isVocalActive,
