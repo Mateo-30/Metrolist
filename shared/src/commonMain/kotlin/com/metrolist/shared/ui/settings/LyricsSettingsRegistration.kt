@@ -62,6 +62,30 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
         icon = MetrolistIcons.Outlined.Lyrics,
         tone = SettingsTone.ROSE,
     ) {
+        group("mateop30", "mateop_30") {
+            action(
+                id = "mateop30InstagramPreset",
+                title = "Instagram · Palabra por palabra",
+                description = "Animación Expressive, texto centrado y sincronización por palabras.",
+            ) {
+                settings.lyricsAnimationStyle = "Expressive"
+                settings.preferWordSyncedLyrics = true
+                settings.lyricsTextPosition = "CENTER"
+                settings.activeLyricsTextPosition = "CENTER"
+                settings.lyricsTextSize = 32f
+                settings.lyricsAutoScroll = true
+                settings.lyricsProgressiveBlur = false
+                settings.lyricsNeutralColor = true
+            }
+            action(
+                id = "mateop30LightPreset",
+                title = "Modo ligero",
+                description = "Animación Simple sin desenfoque progresivo.",
+            ) {
+                settings.lyricsAnimationStyle = "Simple"
+                settings.lyricsProgressiveBlur = false
+            }
+        }
         group("alignment", stringResource(Res.string.lyrics_alignment)) {
             choice(
                 id = "lyricsPosition",
