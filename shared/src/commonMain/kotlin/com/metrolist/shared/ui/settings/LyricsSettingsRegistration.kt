@@ -51,6 +51,7 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
         listOf(
             SettingsChoice("Apple", stringResource(Res.string.apple_music_style)),
             SettingsChoice("Braccato", stringResource(Res.string.braccato_style)),
+            SettingsChoice("Instagram", "Instagram · Palabra por palabra"),
             SettingsChoice("Expressive", stringResource(Res.string.expressive_style)),
             SettingsChoice("Simple", stringResource(Res.string.simple_style)),
             SettingsChoice("None", stringResource(Res.string.none)),
@@ -68,7 +69,7 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 title = "Instagram · Palabra por palabra",
                 description = "Animación Expressive, texto centrado y sincronización por palabras.",
             ) {
-                settings.lyricsAnimationStyle = "Expressive"
+                settings.lyricsAnimationStyle = "Instagram"
                 settings.preferWordSyncedLyrics = true
                 settings.lyricsTextPosition = "CENTER"
                 settings.activeLyricsTextPosition = "CENTER"
