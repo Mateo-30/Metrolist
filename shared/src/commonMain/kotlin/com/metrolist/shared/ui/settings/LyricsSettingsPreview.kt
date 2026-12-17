@@ -259,6 +259,7 @@ fun LyricsSettingsPreview(
                                 songId = if (useCurrentLyrics) songId else LYRICS_PREVIEW_VIDEO_ID,
                                 modifier = Modifier.fillMaxSize(),
                                 isLiquidBackground = false,
+                                fragmentPresentation = Settings.shared.mateopPlayerLyrics,
                             )
                         }
                     }

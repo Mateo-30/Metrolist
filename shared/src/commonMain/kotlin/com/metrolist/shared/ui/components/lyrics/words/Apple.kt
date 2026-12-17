@@ -73,6 +73,9 @@ internal fun AppleWordAnimation(
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
     prewarmMasks: Boolean = isActiveLine,
+    revealWords: Boolean = false,
+    motionStrength: Float = 1f,
+    glowStrength: Float = 1f,
 ) {
     val currentPositionProvider by rememberUpdatedState(positionProvider)
     val density = LocalDensity.current
@@ -81,10 +84,10 @@ internal fun AppleWordAnimation(
     val elevationAmount = fontSizePx * 0.05f
     val extraPaddingPx = minOf(fontSizePx * 0.4f, with(density) { LYRICS_LINE_HORIZONTAL_PADDING.toPx() })
 
-    val emphasisLiftEm = 0.05f
-    val emphasisRiseEm = 0.035f
-    val emphasisShiftEm = 0.05f
-    val emphasisScaleGain = 0.1f
+    val emphasisLiftEm = 0.05f * motionStrength
+    val emphasisRiseEm = 0.035f * motionStrength
+    val emphasisShiftEm = 0.05f * motionStrength
+    val emphasisScaleGain = 0.1f * motionStrength
 
     fun emphasisSpring(
         tSec: Float,
@@ -311,12 +314,18 @@ internal fun AppleWordAnimation(
                 alignedSyllables,
                 lyricStyle,
                 isBackground,
+                revealWords,
             ) {
                 val metaList = buildInitialClusterMetas(formattedMainText, textLayoutResult, lineIsRtl)
 
                 for ((wordIdx, word) in reconstructedWords.withIndex()) {
                     if (word.wordLen <= 0) continue
 
+                    if (revealWords) {
+                        for (meta in metasInRange(metaList, word.startIndex, word.endIndex)) {
+                            if (!formattedMainText[meta.start].isWhitespace()) meta.wordIndex = wordIdx
+                        }
+                    }
                     val wordText = word.syllables.joinToString("") { it.syllable.text }
                     val isJoining = isJoiningScript(wordText)
                     val trimmedWordText = wordText.trim()
@@ -329,7 +338,7 @@ internal fun AppleWordAnimation(
                             !isNeedSplitOnly(wordText) &&
                             trimmedWordText.isNotEmpty() &&
                             countGraphemes(trimmedWordText) <= 7 &&
-                            gateDurationMs >= 1000L
+                            gateDurationMs >= if (revealWords) 280L else 1000L
 
                     val charGroups = mutableListOf<MutableList<ClusterMeta>>()
                     if (isGroupGrowable) {
@@ -349,8 +358,8 @@ internal fun AppleWordAnimation(
                         val e = maxOf(0.001f, wordDurationMs / 1000f)
                         val delaySec = minOf(e / numChars * 0.4f, 0.4f)
                         val holdMs = 2f * e / numChars * 1000f
-                        val amplitude = (e - 1f).coerceIn(0f, 1f)
-                        val glowMax = 0.45f * ((e - 1f) / 0.5f).coerceIn(0f, 1f)
+                        val amplitude = (e - 1f).coerceIn(if (revealWords) 0.3f else 0f, 1f)
+                        val glowMax = 0.45f * ((e - 1f) / 0.5f).coerceIn(if (revealWords) 0.4f else 0f, 1f)
                         val half = maxOf(1f, (numChars - 1) / 2f)
 
                         charGroups.forEachIndexed { charIdx, group ->
@@ -695,6 +704,16 @@ internal fun AppleWordAnimation(
         val pastBrushCache = remember { SolidColorCache() }
         val unlitBrushCache = remember { SolidColorCache() }
         val glowShadowTable = remember(fontSizePx) { GlowShadowTable(fontSizePx * 0.1f) }
+        val revealStarts =
+            remember(clusters, reconstructedWords, revealWords) {
+                if (revealWords) {
+                    LongArray(clusters.size) { index ->
+                        reconstructedWords.getOrNull(clusters[index].wordIndex)?.wordStartTimeMs ?: Long.MIN_VALUE
+                    }
+                } else {
+                    null
+                }
+            }
         val statics =
             remember(
                 clusters,
@@ -743,7 +762,7 @@ internal fun AppleWordAnimation(
                         clip = false
                         val heavyGrowing = anyHeavyGrowing()
                         compositingStrategy =
-                            if (glowPossible && heavyGrowing) {
+                            if (glowStrength > 0f && glowPossible && heavyGrowing) {
                                 CompositingStrategy.Offscreen
                             } else {
                                 CompositingStrategy.Auto
@@ -783,11 +802,16 @@ internal fun AppleWordAnimation(
                     null
                 }
 
+            val revealPosition = if (revealWords) currentPositionProvider() else Long.MAX_VALUE
             val n = clusters.size
             var anyGlow = false
 
             for (idx in 0 until n) {
                 val vc = clusters[idx]
+                if (revealStarts != null && revealStarts[idx] > revealPosition) {
+                    clusterIsGlowing[idx] = false
+                    continue
+                }
                 val elevValue = clusterElevAnims[idx].value
 
                 var scale = 1.0f
@@ -811,13 +835,13 @@ internal fun AppleWordAnimation(
                         rise = -emphasisRiseEm * fontSizePx * pulse
                         scale = 1f + emphasisScaleGain * pulse
                         shift = vc.normX * emphasisShiftEm * fontSizePx * pulse
-                        glowAlpha = (vc.charShadowIntensity * sample.glow).coerceIn(0f, 1f)
+                        glowAlpha = (vc.charShadowIntensity * sample.glow * glowStrength).coerceIn(0f, 1f)
                     }
                 }
 
                 val drawX = statics.baseX[idx] + shift
-                val drawY = statics.baseY[idx] + (if (vc.isHeavy) lift + rise else elevValue)
-                val isGlowing = !disableGlowAndGrow && vc.isHeavy && isEmphasised
+                val drawY = statics.baseY[idx] + (if (vc.isHeavy) lift + rise else elevValue * motionStrength)
+                val isGlowing = glowAlpha > 0f && !disableGlowAndGrow && vc.isHeavy && isEmphasised
 
                 clusterScales[idx] = scale
                 clusterGlowAlphas[idx] = glowAlpha
@@ -896,6 +920,11 @@ internal fun AppleWordAnimation(
 
             for (idx in 0 until n) {
                 val vc = clusters[idx]
+                if (revealWords &&
+                    reconstructedWords.getOrNull(vc.wordIndex)?.wordStartTimeMs?.let { it > revealPosition } == true
+                ) {
+                    continue
+                }
                 val cdScale = clusterScales[idx]
                 val cdDrawX = clusterDrawX[idx]
                 val cdDrawY = clusterDrawY[idx]

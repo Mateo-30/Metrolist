@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.lyrics.AiProviderPresets
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.generated.resources.mateop_animation_speed
+import com.metrolist.shared.generated.resources.mateop_automatic_lyrics
 import com.metrolist.shared.generated.resources.mateop_backdrop_artwork
 import com.metrolist.shared.generated.resources.mateop_backdrop_auto
 import com.metrolist.shared.generated.resources.mateop_backdrop_blur
@@ -34,13 +35,24 @@ import com.metrolist.shared.generated.resources.mateop_backdrop_opacity
 import com.metrolist.shared.generated.resources.mateop_backdrop_original
 import com.metrolist.shared.generated.resources.mateop_backdrop_type
 import com.metrolist.shared.generated.resources.mateop_backdrop_video
+import com.metrolist.shared.generated.resources.mateop_brightness
+import com.metrolist.shared.generated.resources.mateop_central_style
+import com.metrolist.shared.generated.resources.mateop_color
+import com.metrolist.shared.generated.resources.mateop_color_accent
+import com.metrolist.shared.generated.resources.mateop_color_auto
+import com.metrolist.shared.generated.resources.mateop_color_warm
+import com.metrolist.shared.generated.resources.mateop_color_white
 import com.metrolist.shared.generated.resources.mateop_font_weight
+import com.metrolist.shared.generated.resources.mateop_glow
+import com.metrolist.shared.generated.resources.mateop_hybrid_style
 import com.metrolist.shared.generated.resources.mateop_instagram_style
 import com.metrolist.shared.generated.resources.mateop_lyrics_animations
+import com.metrolist.shared.generated.resources.mateop_motion
 import com.metrolist.shared.generated.resources.mateop_position_bottom
 import com.metrolist.shared.generated.resources.mateop_position_center
 import com.metrolist.shared.generated.resources.mateop_position_top
 import com.metrolist.shared.generated.resources.mateop_vertical_placement
+import com.metrolist.shared.generated.resources.reset
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.LyricsTextSizeRange
 import com.metrolist.shared.settings.PlayerBackgroundStyle
@@ -79,12 +91,75 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
         icon = MetrolistIcons.Outlined.Lyrics,
         tone = SettingsTone.ROSE,
     ) {
-        group("mateop30", "mateop_30") {
+        group("mateop30", "mateop30") {
             switch(
-                id = "mateop30InstagramPreset",
-                title = stringResource(Res.string.mateop_instagram_style),
-                checked = settings.lyricsAnimationStyle == "Instagram",
-            ) { settings.lyricsAnimationStyle = if (it) "Instagram" else "Expressive" }
+                id = "mateopPlayerLyrics",
+                title = stringResource(Res.string.mateop_automatic_lyrics),
+                checked = settings.mateopPlayerLyrics,
+            ) { settings.mateopPlayerLyrics = it }
+            choice(
+                id = "mateopLyricsStyle",
+                title = stringResource(Res.string.mateop_central_style),
+                choices =
+                    listOf(
+                        SettingsChoice("INSTAGRAM", stringResource(Res.string.mateop_instagram_style)),
+                        SettingsChoice("APPLE", stringResource(Res.string.apple_music_style)),
+                        SettingsChoice("HYBRID", stringResource(Res.string.mateop_hybrid_style)),
+                    ),
+                selectedChoiceId = settings.mateopLyricsStyle,
+            ) { settings.mateopLyricsStyle = it }
+            choice(
+                id = "mateopLyricsColor",
+                title = stringResource(Res.string.mateop_color),
+                choices =
+                    listOf(
+                        SettingsChoice("AUTO", stringResource(Res.string.mateop_color_auto)),
+                        SettingsChoice("WHITE", stringResource(Res.string.mateop_color_white)),
+                        SettingsChoice("WARM", stringResource(Res.string.mateop_color_warm)),
+                        SettingsChoice("ACCENT", stringResource(Res.string.mateop_color_accent)),
+                    ),
+                selectedChoiceId = settings.mateopLyricsColor,
+            ) { settings.mateopLyricsColor = it }
+            slider(
+                id = "mateopLyricsBrightness",
+                title = stringResource(Res.string.mateop_brightness),
+                value = settings.mateopLyricsBrightness,
+                range = 0f..100f,
+                steps = 19,
+                enabled = settings.mateopLyricsStyle != "INSTAGRAM",
+            ) { settings.mateopLyricsBrightness = it }
+            slider(
+                id = "mateopLyricsGlow",
+                title = stringResource(Res.string.mateop_glow),
+                value = settings.mateopLyricsGlow,
+                range = 0f..100f,
+                steps = 19,
+                enabled = settings.mateopLyricsStyle != "INSTAGRAM",
+            ) { settings.mateopLyricsGlow = it }
+            slider(
+                id = "mateopLyricsMotion",
+                title = stringResource(Res.string.mateop_motion),
+                value = settings.mateopLyricsMotion,
+                range = 0f..100f,
+                steps = 19,
+                enabled = settings.mateopLyricsStyle != "INSTAGRAM",
+            ) { settings.mateopLyricsMotion = it }
+            choice(
+                id = "lyricsPosition",
+                title = stringResource(Res.string.lyrics_alignment),
+                valueLabel = lyricsPositionChoices.firstOrNull { it.id == settings.lyricsTextPosition.uppercase() }?.label,
+                choices = lyricsPositionChoices,
+                selectedChoiceId = settings.lyricsTextPosition.uppercase(),
+            ) { settings.lyricsTextPosition = it }
+            inlineSlider(
+                id = "lyricsTextSize",
+                title = stringResource(Res.string.lyrics_text_size),
+                valueLabel = settings.lyricsTextSize.roundToInt().toString(),
+                value = settings.lyricsTextSize,
+                defaultValue = settings.defaultValue(settings::lyricsTextSize),
+                range = LyricsTextSizeRange,
+                steps = 29,
+            ) { settings.lyricsTextSize = it.roundToInt().toFloat() }
             val verticalChoices =
                 listOf(
                     SettingsChoice("TOP", stringResource(Res.string.mateop_position_top)),
@@ -151,22 +226,26 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 range = 0f..100f,
                 steps = 19,
             ) { settings.lyricsBackdropOpacity = it }
-            action(
-                id = "mateop30LightPreset",
-                title = stringResource(Res.string.simple_style),
-            ) {
-                settings.lyricsAnimationStyle = "Simple"
-                settings.lyricsProgressiveBlur = false
+            action(id = "resetMateopLyrics", title = stringResource(Res.string.reset)) {
+                settings.mateopPlayerLyrics = settings.defaultValue(settings::mateopPlayerLyrics)
+                settings.mateopLyricsStyle = settings.defaultValue(settings::mateopLyricsStyle)
+                settings.mateopLyricsColor = settings.defaultValue(settings::mateopLyricsColor)
+                settings.mateopLyricsBrightness = settings.defaultValue(settings::mateopLyricsBrightness)
+                settings.mateopLyricsGlow = settings.defaultValue(settings::mateopLyricsGlow)
+                settings.mateopLyricsMotion = settings.defaultValue(settings::mateopLyricsMotion)
+                settings.instagramLyricsAnimations = settings.defaultValue(settings::instagramLyricsAnimations)
+                settings.instagramLyricsAnimationSpeed = settings.defaultValue(settings::instagramLyricsAnimationSpeed)
+                settings.instagramLyricsVerticalPosition = settings.defaultValue(settings::instagramLyricsVerticalPosition)
+                settings.instagramLyricsFontWeight = settings.defaultValue(settings::instagramLyricsFontWeight)
+                settings.lyricsBackdropMode = settings.defaultValue(settings::lyricsBackdropMode)
+                settings.lyricsBackdropBlur = settings.defaultValue(settings::lyricsBackdropBlur)
+                settings.lyricsBackdropDarkness = settings.defaultValue(settings::lyricsBackdropDarkness)
+                settings.lyricsBackdropOpacity = settings.defaultValue(settings::lyricsBackdropOpacity)
+                settings.lyricsTextSize = settings.defaultValue(settings::lyricsTextSize)
+                settings.lyricsTextPosition = settings.defaultValue(settings::lyricsTextPosition)
             }
         }
         group("alignment", stringResource(Res.string.lyrics_alignment)) {
-            choice(
-                id = "lyricsPosition",
-                title = stringResource(Res.string.lyrics_alignment),
-                valueLabel = lyricsPositionChoices.firstOrNull { it.id == settings.lyricsTextPosition.uppercase() }?.label,
-                choices = lyricsPositionChoices,
-                selectedChoiceId = settings.lyricsTextPosition.uppercase(),
-            ) { settings.lyricsTextPosition = it }
             choice(
                 id = "activeLyricsPosition",
                 title = stringResource(Res.string.active_lyrics_alignment),
@@ -267,15 +346,6 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 choices = lyricsAnimationChoices,
                 selectedChoiceId = settings.lyricsAnimationStyle,
             ) { settings.lyricsAnimationStyle = it }
-            inlineSlider(
-                id = "lyricsTextSize",
-                title = stringResource(Res.string.lyrics_text_size),
-                valueLabel = settings.lyricsTextSize.roundToInt().toString(),
-                value = settings.lyricsTextSize,
-                defaultValue = settings.defaultValue(settings::lyricsTextSize),
-                range = LyricsTextSizeRange,
-                steps = 29,
-            ) { settings.lyricsTextSize = it.roundToInt().toFloat() }
             switch(
                 id = "lyricsAlwaysShowBackgroundLines",
                 title = stringResource(Res.string.lyrics_always_show_background_lines),

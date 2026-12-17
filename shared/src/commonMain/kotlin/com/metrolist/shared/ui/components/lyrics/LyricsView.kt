@@ -263,6 +263,7 @@ fun LyricsView(
     isBuffering: Boolean = false,
     isVisible: Boolean = true,
     isLiquidBackground: Boolean = Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
+    fragmentPresentation: Boolean = Settings.shared.lyricsAnimationStyle.equals("Instagram", ignoreCase = true),
 ) {
     val compactLines = LocalCompactPlayerLyrics.current
     val itemGap = if (compactLines) 2.dp else 16.dp
@@ -307,7 +308,7 @@ fun LyricsView(
         onDispose(onLyricsClosed)
     }
 
-    if (Settings.shared.lyricsAnimationStyle.equals("Instagram", ignoreCase = true) && isLrcSynced && !isSelectionMode) {
+    if (fragmentPresentation && isLrcSynced && !isSelectionMode) {
         val viewPosition =
             rememberLyricsViewPosition(
                 lyrics = lyrics,

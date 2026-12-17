@@ -5978,4 +5978,17 @@
     <string name="mateop_position_top">Top</string>
     <string name="mateop_position_center">Center</string>
     <string name="mateop_position_bottom">Bottom</string>
+    <string name="mateop_automatic_lyrics">Automatic lyrics in the player</string>
+    <string name="mateop_central_style">Player lyrics style</string>
+    <string name="mateop_hybrid_style">Instagram + Apple Music</string>
+    <string name="mateop_brightness">Highlight intensity</string>
+    <string name="mateop_glow">Glow intensity</string>
+    <string name="mateop_motion">Movement intensity</string>
+    <string name="mateop_color">Lyrics color</string>
+    <string name="mateop_color_auto">Automatic contrast</string>
+    <string name="mateop_color_white">White</string>
+    <string name="mateop_color_warm">Warm gold</string>
+    <string name="mateop_color_accent">Theme accent</string>
+    <string name="mateop_customized_by">Personalizado por mateop30</string>
+    <string name="mateop_legal">Open-source credits and licenses</string>
 </resources>

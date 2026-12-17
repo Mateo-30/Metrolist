@@ -214,6 +214,7 @@ private val TabletPlayerCompactChromeHeight = 460.dp
 internal fun TabletPlayerContent(
     viewModel: PlayerViewModel,
     artworkOverlay: @Composable (Modifier) -> Unit,
+    centralLyrics: (@Composable (Modifier) -> Unit)?,
     onToggleFullscreen: (() -> Unit)?,
     showLyricsOffsetEditor: Boolean,
     onLyricsOffsetChange: (Int) -> Unit,
@@ -429,6 +430,8 @@ internal fun TabletPlayerContent(
                                         contentColor = textBackgroundColor,
                                     )
                                 }
+                            } else if (centralLyrics != null && !uiState.isLyricsVisible) {
+                                centralLyrics(Modifier.fillMaxWidth().height(artworkSize))
                             } else if (currentSong?.displayThumbnail != null || showVideoSurface) {
                                 ArtworkSwipeBox(
                                     enabled = artworkSwipeEnabled,
@@ -911,6 +914,7 @@ private val LandscapeArtworkSwipeEdgePadding = 24.dp
 internal fun LandscapePlayerContent(
     viewModel: PlayerViewModel,
     artworkOverlay: @Composable (Modifier) -> Unit,
+    centralLyrics: (@Composable (Modifier) -> Unit)?,
     onToggleFullscreen: (() -> Unit)?,
     adaptControlsToWidth: Boolean,
     canExpandLyrics: Boolean,
@@ -1416,6 +1420,8 @@ internal fun LandscapePlayerContent(
                                     isCasting = castState.isConnected,
                                     isBuffering = castState.isBuffering,
                                 )
+                            } else if (centralLyrics != null) {
+                                centralLyrics(Modifier.fillMaxSize())
                             } else if (showVideoSurface || currentSong?.displayThumbnail != null) {
                                 ArtworkSwipeBox(
                                     enabled = artworkSwipeEnabled,
@@ -2148,6 +2154,7 @@ internal fun LyricsViewWithPosition(
     isCasting: Boolean,
     isBuffering: Boolean = false,
     modifier: Modifier = Modifier,
+    fragmentPresentation: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectWhilePlayerActive(LocalPlayerPositionActive.current)
     val shareLyrics = LocalPlayerPlatform.current.lyricsShareAction(viewModel)
@@ -2156,7 +2163,13 @@ internal fun LyricsViewWithPosition(
 
     LyricsView(
         noLyricsText = stringResource(Res.string.lyrics_not_found),
-        textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
+        textSizeMultiplier =
+            when {
+                fragmentPresentation -> 1.8f
+                LocalCompactPlayerLyrics.current -> 0.9f
+                else -> 1f
+            },
+        fragmentPresentation = fragmentPresentation,
         translationProgress = uiState.lyricsTranslationProgress,
         autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
         onShareSelection = shareLyrics,

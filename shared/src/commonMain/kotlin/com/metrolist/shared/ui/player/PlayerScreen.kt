@@ -1068,6 +1068,11 @@ fun PlayerScreen(
         canvasLayers.failed = canvasLayers.failed.filterNot { it.first == CanvasContentSource.APPLE_MUSIC.name }.toSet()
     }
     // Show video throughout visible sheet motion so reopening does not briefly expose static artwork.
+    val centralLyricsEnabled = Settings.shared.mateopPlayerLyrics && !isFullscreen && !isTv && !uiState.isLyricsVisible
+    val centralLyricsVisible =
+        centralLyricsEnabled &&
+            currentSong != null && currentSong.id == uiState.currentSong?.id &&
+            remember(uiState.lyrics) { LyricsUtils.hasPlaybackTiming(uiState.lyrics) }
     val shouldPresentMusicVideo =
         shouldShowMusicVideoSurface(
             isVideoModeActive = isVideoModeActive,
@@ -1076,15 +1081,15 @@ fun PlayerScreen(
             presentationAllowed = playerContentState.isVisible,
         )
     val showVideoSurface =
-        shouldPresentMusicVideo && !uiState.isLyricsVisible &&
+        shouldPresentMusicVideo && !uiState.isLyricsVisible && !centralLyricsVisible &&
             currentSong?.id == uiState.currentSong?.id
     val isCanvasBackdropVisible =
-        usesCanvasThumbnail &&
+        usesCanvasThumbnail && !centralLyricsVisible &&
             !bottomSheetState.isCollapsed &&
             !showVideoSurface &&
             !uiState.isLyricsVisible
     val lyricsBackdropMode = Settings.shared.lyricsBackdropMode
-    val customLyricsBackdrop = uiState.isLyricsVisible && !isFullscreen && lyricsBackdropMode != "ORIGINAL"
+    val customLyricsBackdrop = (uiState.isLyricsVisible || centralLyricsVisible) && !isFullscreen && lyricsBackdropMode != "ORIGINAL"
     val lyricsVideoBackdrop =
         customLyricsBackdrop && currentSong?.id == uiState.currentSong?.id &&
             when (lyricsBackdropMode) {
@@ -1132,14 +1137,14 @@ fun PlayerScreen(
     val prepareVideoSurface =
         !showVideoSurface &&
             playerContentState.isVisible &&
-            !uiState.isLyricsVisible &&
+            !uiState.isLyricsVisible && !centralLyricsVisible &&
             ((isVideoModeResolving && !isVideoModeActive) || shouldPresentMusicVideo)
 
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
     val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
-    val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
-    val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && showActiveLyrics)
+    val showActiveLyrics = !centralLyricsVisible && (Settings.shared.showLyricsOnPlayer || canvasMinimalUi)
+    val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && (showActiveLyrics || centralLyricsEnabled))
 
     LaunchedEffect(
         currentSong?.id,
@@ -1592,14 +1597,23 @@ fun PlayerScreen(
                                             )
                                         }
                                         if (lyricsVideoBackdrop) {
-                                            platform.MusicVideoSurface(
-                                                modifier = Modifier.fillMaxSize().blur(blurRadius),
-                                                cornerRadius = 0.dp,
-                                                fillContainer = true,
-                                                showControls = false,
-                                                onFullscreenClick = null,
-                                                showPlaceholder = false,
-                                            )
+                                            BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+                                                val scale = if (blurRadius > 0.dp) 2f else 1f
+                                                platform.MusicVideoSurface(
+                                                    modifier =
+                                                        Modifier
+                                                            .size(maxWidth / scale, maxHeight / scale)
+                                                            .graphicsLayer {
+                                                                scaleX = scale
+                                                                scaleY = scale
+                                                            }.blur(blurRadius / scale),
+                                                    cornerRadius = 0.dp,
+                                                    fillContainer = true,
+                                                    showControls = false,
+                                                    onFullscreenClick = null,
+                                                    showPlaceholder = false,
+                                                )
+                                            }
                                         }
                                     }
                                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = darkness)))
@@ -1811,6 +1825,26 @@ fun PlayerScreen(
                                 },
                     ) {
                         val sharedTransitionScope = this
+                        val centralLyrics: (@Composable (Modifier) -> Unit)? =
+                            if (centralLyricsVisible) {
+                                { lyricsModifier ->
+                                    LyricsViewWithPosition(
+                                        viewModel = viewModel,
+                                        lyrics = uiState.lyrics,
+                                        provider = uiState.lyricsProvider,
+                                        timingOffsetMs = uiState.lyricsOffsetMs,
+                                        onSeek = viewModel::seekToPosition,
+                                        isLoading = false,
+                                        textColor = textBackgroundColor,
+                                        isCasting = castState.isConnected,
+                                        isBuffering = castState.isBuffering,
+                                        modifier = lyricsModifier,
+                                        fragmentPresentation = true,
+                                    )
+                                }
+                            } else {
+                                null
+                            }
                         if (isFullscreen) {
                             FullscreenPlayerContent(
                                 canControlPlayback = !isListenTogetherGuest,
@@ -1839,6 +1873,7 @@ fun PlayerScreen(
                                 TabletPlayerContent(
                                     viewModel = viewModel,
                                     artworkOverlay = artworkOverlay,
+                                    centralLyrics = centralLyrics,
                                     onToggleFullscreen = onToggleFullscreen,
                                     showLyricsOffsetEditor = showLyricsOffsetEditor,
                                     onLyricsOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
@@ -1888,6 +1923,7 @@ fun PlayerScreen(
                                 LandscapePlayerContent(
                                     viewModel = viewModel,
                                     artworkOverlay = artworkOverlay,
+                                    centralLyrics = centralLyrics,
                                     onToggleFullscreen = onToggleFullscreen,
                                     adaptControlsToWidth = useTwoPanesOnLargePortrait,
                                     canExpandLyrics = canExpandLandscapeLyrics,
@@ -2379,7 +2415,11 @@ fun PlayerScreen(
                                                     } else {
                                                         Arrangement.Center
                                                     },
-                                            ) {
+                                            ) centralArea@{
+                                                if (centralLyrics != null) {
+                                                    centralLyrics(Modifier.fillMaxSize())
+                                                    return@centralArea
+                                                }
                                                 // Only the artwork card has an above; canvas and fullscreen artwork fill this area.
                                                 val activeLyricsAboveArtwork =
                                                     Settings.shared.activeLyricsAboveArtwork &&

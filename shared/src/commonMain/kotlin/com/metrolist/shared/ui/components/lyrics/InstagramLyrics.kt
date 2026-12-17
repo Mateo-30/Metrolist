@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.WordTimestamp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.lyrics.words.AppleWordAnimation
 import com.metrolist.shared.ui.components.lyrics.words.ExpressiveWordAnimation
 
 private val instagramWordSeparator = Regex("\\s+")
@@ -104,6 +106,18 @@ internal fun InstagramLyrics(
     }
     val settings = Settings.shared
     val animated = settings.instagramLyricsAnimations
+    val apple = settings.mateopLyricsStyle != "INSTAGRAM"
+    val revealWords = settings.mateopLyricsStyle != "APPLE"
+    val brightness = settings.mateopLyricsBrightness.coerceIn(0f, 100f) / 100f
+    val glow = settings.mateopLyricsGlow.coerceIn(0f, 100f) / 100f
+    val motion = settings.mateopLyricsMotion.coerceIn(0f, 100f) / 100f
+    val lyricColor =
+        when (settings.mateopLyricsColor) {
+            "WHITE" -> Color.White
+            "WARM" -> Color(0xFFFFD38A)
+            "ACCENT" -> MaterialTheme.colorScheme.primary
+            else -> textColor
+        }
     val duration = (220 / settings.instagramLyricsAnimationSpeed.coerceIn(0.5f, 2f)).toInt()
     val alignment =
         when (settings.lyricsTextPosition.uppercase()) {
@@ -121,22 +135,34 @@ internal fun InstagramLyrics(
         MaterialTheme.typography.headlineLarge.copy(
             fontWeight = FontWeight(settings.instagramLyricsFontWeight.toInt().coerceIn(100, 900)),
             textAlign = alignment,
-            color = textColor,
+            color = lyricColor,
         )
     val textMeasurer = rememberTextMeasurer()
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = placement) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val maximumSize = (settings.lyricsTextSize * textSizeMultiplier).coerceAtLeast(1f)
-        val positionProvider = remember(position) { { position.value } }
+
         AnimatedContent(
             targetState = fragmentIndex,
-            transitionSpec = { fadeIn(tween(if (animated) duration else 0)) togetherWith ExitTransition.None },
+            transitionSpec = {
+                fadeIn(tween(if (animated) duration else 0)) togetherWith
+                    if (animated) fadeOut(tween(duration / 2)) else ExitTransition.None
+            },
             label = "instagramLyricsFragment",
+            contentAlignment = Alignment.Center,
         ) { index ->
             val fragment = fragments.getOrNull(index)
-            // AnimatedContent can retain the old composition during its transition.
-            if (fragment != null && index == fragmentIndex && width > 0 && height > 0) {
+            if (fragment != null && width > 0 && height > 0) {
+                val current = index == fragmentIndex
+                val lastPosition = remember(fragment, position) { longArrayOf(fragment.startMs) }
+                val positionProvider =
+                    remember(position, fragment, current) {
+                        {
+                            if (current) lastPosition[0] = position.value.coerceIn(fragment.startMs, fragment.endMs - 1)
+                            lastPosition[0]
+                        }
+                    }
                 val style =
                     remember(fragment, width, height, maximumSize, baseStyle, textMeasurer) {
                         var low = 1f
@@ -154,7 +180,27 @@ internal fun InstagramLyrics(
                         baseStyle.copy(fontSize = low.sp, lineHeight = (low * 1.16f).sp)
                     }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (animated) {
+                    if (animated && apple) {
+                        AppleWordAnimation(
+                            mainText = fragment.text,
+                            words = fragment.words,
+                            isActiveLine = true,
+                            positionProvider = positionProvider,
+                            adjustedEndTimeMs = fragment.endMs,
+                            lyricStyle = style,
+                            lineColor = { lyricColor },
+                            expressiveAccent = lyricColor,
+                            isBackground = false,
+                            focusedAlpha = { 1f - brightness * 0.55f },
+                            alignment = alignment,
+                            textMeasurer = textMeasurer,
+                            isPlaying = isPlaying && current,
+                            prewarmMasks = current && glow > 0f,
+                            revealWords = revealWords,
+                            motionStrength = motion,
+                            glowStrength = glow,
+                        )
+                    } else if (animated) {
                         ExpressiveWordAnimation(
                             mainText = fragment.text,
                             words = fragment.words,
@@ -162,19 +208,18 @@ internal fun InstagramLyrics(
                             positionProvider = positionProvider,
                             adjustedEndTimeMs = fragment.endMs,
                             lyricStyle = style,
-                            lineColor = { textColor },
-                            expressiveAccent = textColor,
-                            focusedAlpha = { 1f },
+                            lineColor = { lyricColor },
+                            expressiveAccent = lyricColor,
+                            focusedAlpha = { 1f - brightness * 0.55f },
                             alignment = alignment,
                             textMeasurer = textMeasurer,
-                            isPlaying = isPlaying,
+                            isPlaying = isPlaying && current,
                             revealWords = true,
                         )
                     } else {
-                        val visibleCount by remember(fragment, position) {
+                        val visibleCount by remember(fragment, positionProvider, revealWords) {
                             derivedStateOf {
-                                fragment.words
-                                    .indexOfFirst { it.startTime * 1000 > position.value }
+                                (if (revealWords) fragment.words.indexOfFirst { it.startTime * 1000 > positionProvider() } else -1)
                                     .let { if (it < 0) fragment.words.size else it }
                             }
                         }
