@@ -241,6 +241,7 @@ fun SearchContent(
     onItemClick: (YTItem) -> Unit,
     onVideoItemClick: (YTItem) -> Unit = onItemClick,
     onItemLongClick: (YTItem) -> Unit,
+    onPlaylistPlay: (PlaylistItem) -> Unit,
     onSongSave: (SongItem) -> Unit,
     onHistoryItemClick: (String) -> Unit,
     onHistoryItemInsert: (String) -> Unit,
@@ -323,6 +324,7 @@ fun SearchContent(
                             onItemClick = if (uiState.selectedFilter == SearchFilter.VIDEO) onVideoItemClick else onItemClick,
                             onVideoItemClick = onVideoItemClick,
                             onItemLongClick = onItemLongClick,
+                            onPlaylistPlay = onPlaylistPlay,
                             onSongSave = onSongSave,
                             onLoadMore = onLoadMore,
                             onRetryLoadMore = onRetryLoadMore,
@@ -1001,6 +1003,7 @@ private fun SearchResultsList(
     onItemClick: (YTItem) -> Unit,
     onVideoItemClick: (YTItem) -> Unit = onItemClick,
     onItemLongClick: (YTItem) -> Unit,
+    onPlaylistPlay: (PlaylistItem) -> Unit,
     onSongSave: (SongItem) -> Unit,
     onLoadMore: () -> Unit,
     onRetryLoadMore: () -> Unit,
@@ -1152,6 +1155,7 @@ private fun SearchResultsList(
                                 onItemClick = onItemClick,
                                 onVideoItemClick = onVideoItemClick,
                                 onItemLongClick = onItemLongClick,
+                                onPlaylistPlay = onPlaylistPlay,
                                 onSongSave = onSongSave,
                                 currentSongId = currentSongId,
                                 isPlaying = isPlaying,
@@ -1202,6 +1206,7 @@ private fun SearchResultsList(
                                         onItemClick = onItemClick,
                                         onVideoItemClick = onVideoItemClick,
                                         onItemLongClick = onItemLongClick,
+                                        onPlaylistPlay = onPlaylistPlay,
                                         onSongSave = onSongSave,
                                         currentSongId = currentSongId,
                                         isPlaying = isPlaying,
@@ -1236,6 +1241,7 @@ private fun TopResultCard(
     text: SearchContentText,
     onItemClick: (YTItem) -> Unit,
     onItemLongClick: (YTItem) -> Unit,
+    onPlaylistPlay: (PlaylistItem) -> Unit,
     onSongSave: (SongItem) -> Unit,
     currentSongId: String?,
     isPlaying: Boolean,
@@ -1249,7 +1255,14 @@ private fun TopResultCard(
 ) {
     if (mainItem.isHiddenByAiLabel()) return
     val podcastActions = if (mainItem is PodcastItem) rememberPodcastSearchActions(mainItem) else null
-    val onPlay = podcastActions?.play ?: onAlbumPlay?.takeIf { mainItem is AlbumItem } ?: { onItemClick(mainItem) }
+    val onPlay: () -> Unit = {
+        when {
+            mainItem is PlaylistItem -> onPlaylistPlay(mainItem)
+            mainItem is AlbumItem && onAlbumPlay != null -> onAlbumPlay()
+            podcastActions != null -> podcastActions.play()
+            else -> onItemClick(mainItem)
+        }
+    }
     val onSave =
         podcastActions?.save ?: {
             if (mainItem is SongItem) {
@@ -1943,6 +1956,7 @@ private fun SearchResultGroup(
     onItemClick: (YTItem) -> Unit,
     onVideoItemClick: (YTItem) -> Unit = onItemClick,
     onItemLongClick: (YTItem) -> Unit,
+    onPlaylistPlay: (PlaylistItem) -> Unit,
     onSongSave: (SongItem) -> Unit,
     currentSongId: String?,
     isPlaying: Boolean,
@@ -1987,6 +2001,7 @@ private fun SearchResultGroup(
                 text = text,
                 onItemClick = onItemClick,
                 onItemLongClick = onItemLongClick,
+                onPlaylistPlay = onPlaylistPlay,
                 onSongSave = onSongSave,
                 currentSongId = currentSongId,
                 isPlaying = isPlaying,
