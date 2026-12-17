@@ -28,7 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -53,11 +56,13 @@ import com.metrolist.shared.repository.LYRICS_PREVIEW_VIDEO_ID
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.repository.isLocalLyricsProvider
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.components.withPlaybackAnimationFrame
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -91,6 +96,7 @@ fun PlayerLyricsSettingsPreview(
     LyricsSettingsPreview(
         modifier = modifier,
         songId = state.currentSong?.id,
+        artworkUrl = state.currentSong?.displayThumbnail,
         currentLyrics = state.lyrics,
         currentAgents = state.lyricsAgents,
         currentSongwriters = state.lyricsSongwriters,
@@ -111,6 +117,7 @@ fun PlayerLyricsSettingsPreview(
 fun LyricsSettingsPreview(
     modifier: Modifier = Modifier,
     songId: String? = null,
+    artworkUrl: String? = null,
     currentLyrics: List<LyricsEntry> = emptyList(),
     currentAgents: Map<String, AgentInfo> = emptyMap(),
     currentSongwriters: List<String> = emptyList(),
@@ -149,7 +156,7 @@ fun LyricsSettingsPreview(
     val lyrics = remember(result, document) { document?.lines ?: result?.let { LyricsUtils.parseLyrics(it.lyrics) }.orEmpty() }
     val duration = maxOf(LYRICS_PREVIEW_DURATION_MS, document?.song?.durationMs ?: 0L, lyrics.maxOfOrNull { it.endTime ?: it.time } ?: 0L)
     var seekPosition by remember(result) { mutableLongStateOf(lyrics.firstOrNull { it.text.isNotBlank() }?.time ?: 0L) }
-    var position by remember(result) { mutableLongStateOf(seekPosition) }
+    val position = remember(result) { MutableStateFlow(seekPosition) }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val frameInterval = 50.milliseconds
     var previewPlaying by remember { mutableStateOf(false) }
@@ -160,9 +167,9 @@ fun LyricsSettingsPreview(
         try {
             do {
                 withPlaybackAnimationFrame(frameInterval) {
-                    position = (seekPosition + started.elapsedNow().inWholeMilliseconds).coerceAtMost(duration)
+                    position.value = (seekPosition + started.elapsedNow().inWholeMilliseconds).coerceAtMost(duration)
                 }
-            } while (position < duration)
+            } while (position.value < duration)
         } finally {
             previewPlaying = false
         }
@@ -212,36 +219,48 @@ fun LyricsSettingsPreview(
                         Settings.shared.lyricsAnimationStyle,
                         if (useCurrentLyrics) songId else LYRICS_PREVIEW_VIDEO_ID,
                     ) {
-                        LyricsView(
-                            noLyricsText = noLyrics,
-                            autoScrollText = autoScroll,
-                            lyricsProvidedBy = { providerText },
-                            lyrics = if (useCurrentLyrics) currentLyrics else lyrics,
-                            agents = if (useCurrentLyrics) currentAgents else document?.agents.orEmpty(),
-                            songwriters = if (useCurrentLyrics) currentSongwriters else document?.song?.songwriters.orEmpty(),
-                            provider = displayedProvider,
-                            currentPosition = position,
-                            currentPositionFlow = if (useCurrentLyrics) currentPosition else null,
-                            positionReader = if (useCurrentLyrics) positionReader else null,
-                            playbackSpeed = if (useCurrentLyrics) playbackSpeed else 1f,
-                            timingOffsetMs = if (useCurrentLyrics) timingOffsetMs else 0,
-                            isPlaying = if (useCurrentLyrics) isPlaying else previewPlaying,
-                            isCasting = useCurrentLyrics && isCasting,
-                            isBuffering = useCurrentLyrics && isBuffering,
-                            isVisible = lifecycleState == Lifecycle.State.RESUMED,
-                            lyricsRetimed = useCurrentLyrics && lyricsRetimed,
-                            onSeek = { positionMs, source ->
-                                if (useCurrentLyrics) {
-                                    if (Settings.shared.lyricsClickToSeek) onSeek(positionMs, source)
-                                } else {
-                                    seekPosition = positionMs
-                                }
-                            },
-                            textColor = MaterialTheme.colorScheme.onSurface,
-                            songId = if (useCurrentLyrics) songId else LYRICS_PREVIEW_VIDEO_ID,
-                            modifier = Modifier.fillMaxSize(),
-                            isLiquidBackground = false,
-                        )
+                        val previewBackdrop = Settings.shared.lyricsBackdropMode != "ORIGINAL" && artworkUrl != null
+                        Box(Modifier.fillMaxSize()) {
+                            if (previewBackdrop) {
+                                val blurRadius = with(LocalDensity.current) { (Settings.shared.lyricsBackdropBlur * 1.8f).dp.toPx() }
+                                Box(Modifier.fillMaxSize().background(Color.Black))
+                                BlurredArtworkBackground(
+                                    url = artworkUrl,
+                                    modifier = Modifier.fillMaxSize().alpha(Settings.shared.lyricsBackdropOpacity / 100f),
+                                    blurRadiusPx = blurRadius,
+                                    scrimAlpha = Settings.shared.lyricsBackdropDarkness / 100f,
+                                )
+                            }
+                            LyricsView(
+                                noLyricsText = noLyrics,
+                                autoScrollText = autoScroll,
+                                lyricsProvidedBy = { providerText },
+                                lyrics = if (useCurrentLyrics) currentLyrics else lyrics,
+                                agents = if (useCurrentLyrics) currentAgents else document?.agents.orEmpty(),
+                                songwriters = if (useCurrentLyrics) currentSongwriters else document?.song?.songwriters.orEmpty(),
+                                provider = displayedProvider,
+                                currentPositionFlow = if (useCurrentLyrics) currentPosition else position,
+                                positionReader = if (useCurrentLyrics) positionReader else null,
+                                playbackSpeed = if (useCurrentLyrics) playbackSpeed else 1f,
+                                timingOffsetMs = if (useCurrentLyrics) timingOffsetMs else 0,
+                                isPlaying = if (useCurrentLyrics) isPlaying else previewPlaying,
+                                isCasting = useCurrentLyrics && isCasting,
+                                isBuffering = useCurrentLyrics && isBuffering,
+                                isVisible = lifecycleState == Lifecycle.State.RESUMED,
+                                lyricsRetimed = useCurrentLyrics && lyricsRetimed,
+                                onSeek = { positionMs, source ->
+                                    if (useCurrentLyrics) {
+                                        if (Settings.shared.lyricsClickToSeek) onSeek(positionMs, source)
+                                    } else {
+                                        seekPosition = positionMs
+                                    }
+                                },
+                                textColor = if (previewBackdrop) Color.White else MaterialTheme.colorScheme.onSurface,
+                                songId = if (useCurrentLyrics) songId else LYRICS_PREVIEW_VIDEO_ID,
+                                modifier = Modifier.fillMaxSize(),
+                                isLiquidBackground = false,
+                            )
+                        }
                     }
                 }
             }

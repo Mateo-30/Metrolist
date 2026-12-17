@@ -25,6 +25,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.lyrics.AiProviderPresets
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.mateop_animation_speed
+import com.metrolist.shared.generated.resources.mateop_backdrop_artwork
+import com.metrolist.shared.generated.resources.mateop_backdrop_auto
+import com.metrolist.shared.generated.resources.mateop_backdrop_blur
+import com.metrolist.shared.generated.resources.mateop_backdrop_darkness
+import com.metrolist.shared.generated.resources.mateop_backdrop_opacity
+import com.metrolist.shared.generated.resources.mateop_backdrop_original
+import com.metrolist.shared.generated.resources.mateop_backdrop_type
+import com.metrolist.shared.generated.resources.mateop_backdrop_video
+import com.metrolist.shared.generated.resources.mateop_font_weight
+import com.metrolist.shared.generated.resources.mateop_instagram_style
+import com.metrolist.shared.generated.resources.mateop_lyrics_animations
+import com.metrolist.shared.generated.resources.mateop_position_bottom
+import com.metrolist.shared.generated.resources.mateop_position_center
+import com.metrolist.shared.generated.resources.mateop_position_top
+import com.metrolist.shared.generated.resources.mateop_vertical_placement
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.LyricsTextSizeRange
 import com.metrolist.shared.settings.PlayerBackgroundStyle
@@ -51,7 +67,7 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
         listOf(
             SettingsChoice("Apple", stringResource(Res.string.apple_music_style)),
             SettingsChoice("Braccato", stringResource(Res.string.braccato_style)),
-            SettingsChoice("Instagram", "Instagram · Palabra por palabra"),
+            SettingsChoice("Instagram", stringResource(Res.string.mateop_instagram_style)),
             SettingsChoice("Expressive", stringResource(Res.string.expressive_style)),
             SettingsChoice("Simple", stringResource(Res.string.simple_style)),
             SettingsChoice("None", stringResource(Res.string.none)),
@@ -64,24 +80,80 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
         tone = SettingsTone.ROSE,
     ) {
         group("mateop30", "mateop_30") {
-            action(
+            switch(
                 id = "mateop30InstagramPreset",
-                title = "Instagram · Palabra por palabra",
-                description = "Animación Expressive, texto centrado y sincronización por palabras.",
-            ) {
-                settings.lyricsAnimationStyle = "Instagram"
-                settings.preferWordSyncedLyrics = true
-                settings.lyricsTextPosition = "CENTER"
-                settings.activeLyricsTextPosition = "CENTER"
-                settings.lyricsTextSize = 32f
-                settings.lyricsAutoScroll = true
-                settings.lyricsProgressiveBlur = false
-                settings.lyricsNeutralColor = true
-            }
+                title = stringResource(Res.string.mateop_instagram_style),
+                checked = settings.lyricsAnimationStyle == "Instagram",
+            ) { settings.lyricsAnimationStyle = if (it) "Instagram" else "Expressive" }
+            val verticalChoices =
+                listOf(
+                    SettingsChoice("TOP", stringResource(Res.string.mateop_position_top)),
+                    SettingsChoice("CENTER", stringResource(Res.string.mateop_position_center)),
+                    SettingsChoice("BOTTOM", stringResource(Res.string.mateop_position_bottom)),
+                )
+            choice(
+                id = "instagramLyricsVerticalPosition",
+                title = stringResource(Res.string.mateop_vertical_placement),
+                choices = verticalChoices,
+                selectedChoiceId = settings.instagramLyricsVerticalPosition,
+            ) { settings.instagramLyricsVerticalPosition = it }
+            slider(
+                id = "instagramLyricsFontWeight",
+                title = stringResource(Res.string.mateop_font_weight),
+                value = settings.instagramLyricsFontWeight,
+                range = 100f..900f,
+                steps = 7,
+            ) { settings.instagramLyricsFontWeight = it }
+            switch(
+                id = "instagramLyricsAnimations",
+                title = stringResource(Res.string.mateop_lyrics_animations),
+                checked = settings.instagramLyricsAnimations,
+            ) { settings.instagramLyricsAnimations = it }
+            slider(
+                id = "instagramLyricsAnimationSpeed",
+                title = stringResource(Res.string.mateop_animation_speed),
+                value = settings.instagramLyricsAnimationSpeed,
+                range = 0.5f..2f,
+                steps = 5,
+                enabled = settings.instagramLyricsAnimations,
+            ) { settings.instagramLyricsAnimationSpeed = it }
+            val backdropChoices =
+                listOf(
+                    SettingsChoice("ORIGINAL", stringResource(Res.string.mateop_backdrop_original)),
+                    SettingsChoice("ARTWORK", stringResource(Res.string.mateop_backdrop_artwork)),
+                    SettingsChoice("VIDEO", stringResource(Res.string.mateop_backdrop_video)),
+                    SettingsChoice("AUTO", stringResource(Res.string.mateop_backdrop_auto)),
+                )
+            choice(
+                id = "lyricsBackdropMode",
+                title = stringResource(Res.string.mateop_backdrop_type),
+                choices = backdropChoices,
+                selectedChoiceId = settings.lyricsBackdropMode,
+            ) { settings.lyricsBackdropMode = it }
+            slider(
+                id = "lyricsBackdropBlur",
+                title = stringResource(Res.string.mateop_backdrop_blur),
+                value = settings.lyricsBackdropBlur,
+                range = 0f..100f,
+                steps = 19,
+            ) { settings.lyricsBackdropBlur = it }
+            slider(
+                id = "lyricsBackdropDarkness",
+                title = stringResource(Res.string.mateop_backdrop_darkness),
+                value = settings.lyricsBackdropDarkness,
+                range = 0f..100f,
+                steps = 19,
+            ) { settings.lyricsBackdropDarkness = it }
+            slider(
+                id = "lyricsBackdropOpacity",
+                title = stringResource(Res.string.mateop_backdrop_opacity),
+                value = settings.lyricsBackdropOpacity,
+                range = 0f..100f,
+                steps = 19,
+            ) { settings.lyricsBackdropOpacity = it }
             action(
                 id = "mateop30LightPreset",
-                title = "Modo ligero",
-                description = "Animación Simple sin desenfoque progresivo.",
+                title = stringResource(Res.string.simple_style),
             ) {
                 settings.lyricsAnimationStyle = "Simple"
                 settings.lyricsProgressiveBlur = false

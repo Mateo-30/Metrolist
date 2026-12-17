@@ -5962,4 +5962,20 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">Metrolist uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <string name="mateop_instagram_style">Instagram · Word by word</string>
+    <string name="mateop_font_weight">Font weight</string>
+    <string name="mateop_animation_speed">Animation speed</string>
+    <string name="mateop_vertical_placement">Vertical position</string>
+    <string name="mateop_lyrics_animations">Animate lyrics</string>
+    <string name="mateop_backdrop_type">Lyrics background</string>
+    <string name="mateop_backdrop_artwork">Album artwork</string>
+    <string name="mateop_backdrop_video">Music video</string>
+    <string name="mateop_backdrop_original">Original player background</string>
+    <string name="mateop_backdrop_auto">Automatic</string>
+    <string name="mateop_backdrop_blur">Background blur</string>
+    <string name="mateop_backdrop_darkness">Background darkness</string>
+    <string name="mateop_backdrop_opacity">Background opacity</string>
+    <string name="mateop_position_top">Top</string>
+    <string name="mateop_position_center">Center</string>
+    <string name="mateop_position_bottom">Bottom</string>
 </resources>

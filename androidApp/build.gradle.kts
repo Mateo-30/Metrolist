@@ -319,6 +319,9 @@ android {
 
     buildTypes {
         release {
+            if (providers.gradleProperty("metrolist.keepDebugApplicationId").orNull == "true") {
+                applicationIdSuffix = ".debug"
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"

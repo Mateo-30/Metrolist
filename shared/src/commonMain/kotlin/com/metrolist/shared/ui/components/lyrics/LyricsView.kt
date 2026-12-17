@@ -307,6 +307,33 @@ fun LyricsView(
         onDispose(onLyricsClosed)
     }
 
+    if (Settings.shared.lyricsAnimationStyle.equals("Instagram", ignoreCase = true) && isLrcSynced && !isSelectionMode) {
+        val viewPosition =
+            rememberLyricsViewPosition(
+                lyrics = lyrics,
+                timelineItems = emptyList(),
+                isWordByWord = true,
+                positionFlow = positionFlow,
+                positionReader = positionReader,
+                playbackSpeed = playbackSpeed,
+                isPlaying = isPlaying,
+                songKey = currentSongKey,
+                effectiveOffsetMs = effectiveOffsetMs,
+                isCasting = isCasting,
+                isBuffering = isBuffering,
+                enabled = isVisible,
+            )
+        InstagramLyrics(
+            entries = lyrics,
+            position = viewPosition.position,
+            textColor = textColor,
+            textSizeMultiplier = textSizeMultiplier,
+            isPlaying = isPlaying && !isBuffering,
+            modifier = modifier,
+        )
+        return
+    }
+
     val validSongwriters =
         remember(songwriters) {
             songwriters.filter { it.isNotBlank() }.distinct()

@@ -1083,10 +1083,19 @@ fun PlayerScreen(
             !bottomSheetState.isCollapsed &&
             !showVideoSurface &&
             !uiState.isLyricsVisible
+    val lyricsBackdropMode = Settings.shared.lyricsBackdropMode
+    val customLyricsBackdrop = uiState.isLyricsVisible && !isFullscreen && lyricsBackdropMode != "ORIGINAL"
+    val lyricsVideoBackdrop =
+        customLyricsBackdrop && currentSong?.id == uiState.currentSong?.id &&
+            when (lyricsBackdropMode) {
+                "VIDEO" -> isVideoModeActive && videoPlaybackResource?.hasVideo == true
+                "AUTO" -> shouldPresentMusicVideo
+                else -> false
+            }
     val playerBackground = Settings.shared.playerBackgroundStyle
     val playerAppColorScheme = MaterialTheme.colorScheme
     val usesArtworkBackdrop =
-        playerBackground != PlayerBackgroundStyle.SOLID ||
+        customLyricsBackdrop || playerBackground != PlayerBackgroundStyle.SOLID ||
             isCanvasBackdropVisible ||
             (usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible)
     val usesAdaptiveControls = Settings.shared.monochromePlayerControls && usesArtworkBackdrop
@@ -1256,7 +1265,7 @@ fun PlayerScreen(
             val textBackgroundColor by animateColorAsState(
                 targetValue =
                     if (
-                        isCanvasBackdropVisible ||
+                        customLyricsBackdrop || isCanvasBackdropVisible ||
                         (
                             usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible &&
                                 !(
@@ -1567,7 +1576,53 @@ fun PlayerScreen(
 
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
-                            if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
+                            if (customLyricsBackdrop) {
+                                val opacity = Settings.shared.lyricsBackdropOpacity.coerceIn(0f, 100f) / 100f
+                                val darkness = Settings.shared.lyricsBackdropDarkness.coerceIn(0f, 100f) / 100f
+                                val blurRadius = (Settings.shared.lyricsBackdropBlur.coerceIn(0f, 100f) * 1.8f).dp
+                                val blurPx = with(LocalDensity.current) { blurRadius.toPx() }
+                                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                                    Box(Modifier.fillMaxSize().alpha(opacity)) {
+                                        currentSong?.displayThumbnail?.let { thumbnail ->
+                                            BlurredArtworkBackground(
+                                                url = thumbnail,
+                                                modifier = Modifier.fillMaxSize(),
+                                                blurRadiusPx = blurPx,
+                                                crossfade = true,
+                                            )
+                                        }
+                                        if (lyricsVideoBackdrop) {
+                                            platform.MusicVideoSurface(
+                                                modifier = Modifier.fillMaxSize().blur(blurRadius),
+                                                cornerRadius = 0.dp,
+                                                fillContainer = true,
+                                                showControls = false,
+                                                onFullscreenClick = null,
+                                                showPlaceholder = false,
+                                            )
+                                        }
+                                    }
+                                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = darkness)))
+                                    LyricsContrastScrim(
+                                        backgroundColors =
+                                            listOf(
+                                                if (lyricsVideoBackdrop) {
+                                                    Color.White
+                                                        .copy(alpha = opacity * (1f - darkness))
+                                                        .compositeOver(Color.Black)
+                                                } else {
+                                                    Color.Black
+                                                },
+                                            ),
+                                        artworkUrl = currentSong?.displayThumbnail.takeUnless { lyricsVideoBackdrop },
+                                        artworkScrimAlpha = darkness,
+                                        artworkWhiteAlpha = 0f,
+                                        isLiquid = false,
+                                        visible = true,
+                                        foregroundColor = Color.White,
+                                    )
+                                }
+                            } else if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(
                                         thumbnailUrl = backgroundUrl,
@@ -1593,7 +1648,7 @@ fun PlayerScreen(
                                     artworkCrossfade = artworkCrossfade,
                                 )
                             }
-                            if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                            if (!customLyricsBackdrop && playerBackground != PlayerBackgroundStyle.SOLID) {
                                 val hasArtwork =
                                     playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                                         playerBackground == PlayerBackgroundStyle.LIQUID

@@ -120,7 +120,6 @@ fun WordLevelLyrics(
         LyricsAnimationStyle.EXPRESSIVE -> {
             ExpressiveWordAnimation(
                 useFixedTone = useFixedTone,
-                revealWords = Settings.shared.lyricsAnimationStyle == "Instagram",
                 mainText = mainText,
                 words = words,
                 isActiveLine = isVocalActive,
