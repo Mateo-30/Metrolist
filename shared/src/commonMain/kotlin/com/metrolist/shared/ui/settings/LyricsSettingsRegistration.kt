@@ -256,7 +256,49 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 range = 0f..100f,
                 steps = 19,
             ) { settings.lyricsBackdropOpacity = it }
+            switch(
+                id = "mateopMiniLyrics",
+                title = stringResource(Res.string.mateop_mini_lyrics),
+                checked = settings.mateopMiniLyrics,
+            ) { settings.mateopMiniLyrics = it }
+            slider(
+                id = "mateopMiniLyricsSize",
+                title = stringResource(Res.string.mateop_mini_lyrics_size),
+                value = settings.mateopMiniLyricsSize,
+                range = 10f..17f,
+                steps = 6,
+                enabled = settings.mateopMiniLyrics,
+            ) { settings.mateopMiniLyricsSize = it }
+            slider(
+                id = "mateopMiniLyricsBrightness",
+                title = stringResource(Res.string.mateop_mini_lyrics_brightness),
+                value = settings.mateopMiniLyricsBrightness,
+                range = 0f..100f,
+                steps = 19,
+                enabled = settings.mateopMiniLyrics,
+            ) { settings.mateopMiniLyricsBrightness = it }
+            slider(
+                id = "mateopMiniLyricsMotion",
+                title = stringResource(Res.string.mateop_mini_lyrics_motion),
+                value = settings.mateopMiniLyricsMotion,
+                range = 0f..100f,
+                steps = 19,
+                enabled = settings.mateopMiniLyrics,
+            ) { settings.mateopMiniLyricsMotion = it }
+            slider(
+                id = "mateopMiniLyricsSpeed",
+                title = stringResource(Res.string.mateop_mini_lyrics_speed),
+                value = settings.mateopMiniLyricsSpeed,
+                range = 0.5f..2f,
+                steps = 5,
+                enabled = settings.mateopMiniLyrics,
+            ) { settings.mateopMiniLyricsSpeed = it }
             action(id = "resetMateopLyrics", title = stringResource(Res.string.reset)) {
+                settings.mateopMiniLyrics = settings.defaultValue(settings::mateopMiniLyrics)
+                settings.mateopMiniLyricsSize = settings.defaultValue(settings::mateopMiniLyricsSize)
+                settings.mateopMiniLyricsBrightness = settings.defaultValue(settings::mateopMiniLyricsBrightness)
+                settings.mateopMiniLyricsMotion = settings.defaultValue(settings::mateopMiniLyricsMotion)
+                settings.mateopMiniLyricsSpeed = settings.defaultValue(settings::mateopMiniLyricsSpeed)
                 settings.mateopPlayerLyrics = settings.defaultValue(settings::mateopPlayerLyrics)
                 settings.mateopLyricsStyle = settings.defaultValue(settings::mateopLyricsStyle)
                 settings.mateopLyricsColor = settings.defaultValue(settings::mateopLyricsColor)

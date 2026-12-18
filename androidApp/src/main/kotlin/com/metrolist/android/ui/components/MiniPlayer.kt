@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -153,6 +154,8 @@ import com.metrolist.shared.ui.components.PlayerSheetSurface
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.lyrics.CompactMateopLyrics
+import com.metrolist.shared.ui.components.lyrics.LocalMateopLyricsClock
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.collectPlaybackDisplayState
 import com.metrolist.shared.ui.components.sliders.progressAtPixel
@@ -167,6 +170,7 @@ import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
+import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -988,6 +992,7 @@ private fun MiniPlayerContent(
         )
     } else if (miniPlayerType == MiniPlayerType.MODERN) {
         ModernMiniPlayerContent(
+            showLyrics = active,
             modifier = modifier,
             metadataModifier = metadataModifier,
             currentSong = currentSong,
@@ -1041,6 +1046,7 @@ private fun MiniPlayerContent(
 
 @Composable
 private fun ModernMiniPlayerContent(
+    showLyrics: Boolean,
     modifier: Modifier = Modifier,
     metadataModifier: Modifier,
     currentSong: SongItem,
@@ -1128,6 +1134,14 @@ private fun ModernMiniPlayerContent(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = marqueeModifier,
+            )
+        }
+
+        if (showLyrics && LocalMateopLyricsClock.current != null) {
+            MiniPlayerLyrics(
+                songId = currentSong.id,
+                color = contentColor,
+                modifier = Modifier.weight(1.25f).height(36.dp).clipToBounds(),
             )
         }
 
@@ -1413,4 +1427,26 @@ private fun PlayButtonWithProgress(
             }
         }
     }
+}
+
+@Composable
+private fun MiniPlayerLyrics(
+    songId: String,
+    color: Color,
+    modifier: Modifier,
+) {
+    val viewModel: PlayerViewModel = koinInject()
+    val state by viewModel.uiState.collectAsState()
+    val song = state.currentSong?.takeIf { it.id == songId } ?: return
+    LaunchedEffect(
+        songId,
+        Settings.shared.lyricsProviderOrder,
+        Settings.shared.lyricsEnabledProviders,
+        Settings.shared.lyricsYoutubeCaptionsEnabled,
+        Settings.shared.preferWordSyncedLyrics,
+    ) {
+        viewModel.loadLyrics(song)
+    }
+    val buffering by viewModel.isPlaybackLoading.collectAsState()
+    CompactMateopLyrics(state.lyrics, state.lyricsOffsetMs, color, state.isPlaying && !buffering, modifier)
 }

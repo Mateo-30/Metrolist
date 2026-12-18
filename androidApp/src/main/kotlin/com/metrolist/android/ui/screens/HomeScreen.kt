@@ -9,11 +9,13 @@ package com.metrolist.android.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -48,8 +50,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,6 +65,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -71,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.imageLoader
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
 import com.metrolist.android.playback.LocalPlayerConnection
@@ -78,6 +87,7 @@ import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.component.tabContentTopPadding
 import com.metrolist.android.ui.components.ErrorBox
 import com.metrolist.android.ui.components.handleItemClick
+import com.metrolist.android.ui.theme.PlayerColorExtractor
 import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.viewmodels.HomeViewModel
 import com.metrolist.shared.db.MusicDatabase
@@ -420,13 +430,40 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 shortcuts[row].forEach { shortcut ->
+                                    val artworkColor by key(shortcut.id) {
+                                        produceState<Color?>(null, shortcut.thumbnail) {
+                                            value =
+                                                shortcut.thumbnail?.let {
+                                                    PlayerColorExtractor.shortcutColor(context, context.imageLoader, it)
+                                                }
+                                        }
+                                    }
+                                    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+                                    val tint by animateColorAsState(artworkColor ?: surface, label = "shortcutTint")
+                                    val dark = surface.luminance() < 0.179f
+                                    val foreground = if (dark) Color.White else Color.Black
+                                    val contrastAnchor = if (dark) Color.Black else Color.White
+
+                                    fun tone(fraction: Float): Color {
+                                        var color = lerp(surface, tint, fraction)
+                                        while (if (dark) color.luminance() > 0.179f else color.luminance() < 0.179f) {
+                                            color = lerp(color, contrastAnchor, 0.15f)
+                                        }
+                                        return color
+                                    }
+                                    val background = tone(0.65f)
+                                    val end = tone(0.4f)
                                     Surface(
                                         onClick = { onSpeedDialItemClick(shortcut) },
                                         modifier = Modifier.weight(1f),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        color = Color.Transparent,
+                                        contentColor = foreground,
                                         shape = RoundedCornerShape(9.dp),
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Row(
+                                            modifier = Modifier.background(Brush.horizontalGradient(listOf(background, end))),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
                                             AsyncImage(
                                                 url = shortcut.thumbnail,
                                                 contentDescription = null,

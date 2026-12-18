@@ -160,6 +160,11 @@ import com.metrolist.shared.constants.LyricsProgressiveBlurKey
 import com.metrolist.shared.constants.LyricsShareImageStyleKey
 import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
+import com.metrolist.shared.constants.MateopMiniLyricsBrightnessKey
+import com.metrolist.shared.constants.MateopMiniLyricsKey
+import com.metrolist.shared.constants.MateopMiniLyricsMotionKey
+import com.metrolist.shared.constants.MateopMiniLyricsSizeKey
+import com.metrolist.shared.constants.MateopMiniLyricsSpeedKey
 import com.metrolist.shared.constants.MatugenThemeKey
 import com.metrolist.shared.constants.MetroEasterEggUnlockedKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
@@ -561,6 +566,11 @@ class Settings(
     var lyricsAnimationStyle by preference("Apple")
     var mateopPlayerLyrics by preference(true)
     var mateopLyricsStyle by preference("HYBRID")
+    var mateopMiniLyrics by preference(MateopMiniLyricsKey, true)
+    var mateopMiniLyricsSize by preference(MateopMiniLyricsSizeKey, 13f)
+    var mateopMiniLyricsBrightness by preference(MateopMiniLyricsBrightnessKey, 75f)
+    var mateopMiniLyricsMotion by preference(MateopMiniLyricsMotionKey, 35f)
+    var mateopMiniLyricsSpeed by preference(MateopMiniLyricsSpeedKey, 1f)
     var mateopLyricsBrightness by preference(75f)
     var mateopLyricsGlow by preference(65f)
     var mateopLyricsMotion by preference(70f)

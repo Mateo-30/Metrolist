@@ -2940,4 +2940,9 @@
     <string name="android_auto_play_single_song">Solo la canción seleccionada</string>
     <string name="android_auto_play_radio">Mezcla de radio basada en la canción seleccionada</string>
     <string name="history_sort_date_listened">Fecha de escucha</string>
+    <string name="mateop_mini_lyrics">Letras en el minirreproductor</string>
+    <string name="mateop_mini_lyrics_size">Tamaño de letra del minirreproductor</string>
+    <string name="mateop_mini_lyrics_brightness">Intensidad del brillo en el minirreproductor</string>
+    <string name="mateop_mini_lyrics_motion">Intensidad del movimiento en el minirreproductor</string>
+    <string name="mateop_mini_lyrics_speed">Velocidad de animación en el minirreproductor</string>
 </resources>

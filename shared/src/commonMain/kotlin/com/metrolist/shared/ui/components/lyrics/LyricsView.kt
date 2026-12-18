@@ -309,24 +309,31 @@ fun LyricsView(
     }
 
     if (fragmentPresentation && isLrcSynced && !isSelectionMode) {
+        val sharedClock = LocalMateopLyricsClock.current
         val viewPosition =
-            rememberLyricsViewPosition(
-                lyrics = lyrics,
-                timelineItems = emptyList(),
-                isWordByWord = true,
-                positionFlow = positionFlow,
-                positionReader = positionReader,
-                playbackSpeed = playbackSpeed,
-                isPlaying = isPlaying,
-                songKey = currentSongKey,
-                effectiveOffsetMs = effectiveOffsetMs,
-                isCasting = isCasting,
-                isBuffering = isBuffering,
-                enabled = isVisible,
-            )
+            if (sharedClock != null) {
+                remember(sharedClock, effectiveOffsetMs) {
+                    derivedStateOf { lyricsPositionForOffset(sharedClock.value, effectiveOffsetMs) }
+                }
+            } else {
+                rememberLyricsViewPosition(
+                    lyrics = lyrics,
+                    timelineItems = emptyList(),
+                    isWordByWord = true,
+                    positionFlow = positionFlow,
+                    positionReader = positionReader,
+                    playbackSpeed = playbackSpeed,
+                    isPlaying = isPlaying,
+                    songKey = currentSongKey,
+                    effectiveOffsetMs = effectiveOffsetMs,
+                    isCasting = isCasting,
+                    isBuffering = isBuffering,
+                    enabled = isVisible,
+                ).position
+            }
         InstagramLyrics(
             entries = lyrics,
-            position = viewPosition.position,
+            position = viewPosition,
             textColor = textColor,
             textSizeMultiplier = textSizeMultiplier,
             isPlaying = isPlaying && !isBuffering,

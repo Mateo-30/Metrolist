@@ -244,6 +244,7 @@ import com.metrolist.shared.ui.components.hasPreviousTrack
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLightPlayerAppTheme
 import com.metrolist.shared.ui.components.lyrics.LocalCompactPlayerLyrics
+import com.metrolist.shared.ui.components.lyrics.LocalMateopLyricsClock
 import com.metrolist.shared.ui.components.lyrics.LyricsContrastScrim
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.nextArtworkUrl
@@ -1161,8 +1162,9 @@ fun PlayerScreen(
     }
 
     val nextSong = queueItems.getOrNull(currentQueueIndex + 1)
-    LaunchedEffect(currentSong?.id, nextSong?.id, shouldFetchLyrics) {
-        if (shouldFetchLyrics && nextSong != null) {
+    val shouldPrefetchLyrics = shouldLoadLyrics || LocalMateopLyricsClock.current != null
+    LaunchedEffect(currentSong?.id, nextSong?.id, shouldPrefetchLyrics) {
+        if (shouldPrefetchLyrics && nextSong != null) {
             viewModel.currentPosition
                 .map { it >= 30_000L }
                 .distinctUntilChanged()

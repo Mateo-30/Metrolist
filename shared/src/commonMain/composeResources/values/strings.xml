@@ -5996,4 +5996,9 @@
     <string name="mateop_video_blur">Video blur intensity</string>
     <string name="mateop_backdrop_saturation">Background saturation</string>
     <string name="mateop_backdrop_brightness">Background brightness</string>
+    <string name="mateop_mini_lyrics">Lyrics in the mini player</string>
+    <string name="mateop_mini_lyrics_size">Mini player lyrics size</string>
+    <string name="mateop_mini_lyrics_brightness">Mini player highlight intensity</string>
+    <string name="mateop_mini_lyrics_motion">Mini player movement intensity</string>
+    <string name="mateop_mini_lyrics_speed">Mini player animation speed</string>
 </resources>

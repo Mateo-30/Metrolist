@@ -7,6 +7,7 @@ package com.metrolist.android.ui.theme
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.LruCache
 import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.scale
 import coil3.ImageLoader
@@ -30,6 +31,49 @@ import kotlin.math.sqrt
 object PlayerColorExtractor {
     private val paletteMutex = Mutex()
     private val palettes = linkedMapOf<String, Map<Int, Int>>()
+    private val shortcutColors = LruCache<String, Int>(128)
+    private val shortcutMutex = Mutex()
+
+    suspend fun shortcutColor(
+        context: Context,
+        imageLoader: ImageLoader,
+        artworkUrl: String,
+    ): Color? =
+        withContext(Dispatchers.IO) {
+            val key = artworkColorSourceUrl(artworkUrl)
+            shortcutColors.get(key)?.let { return@withContext Color(it) }
+            shortcutMutex.withLock {
+                shortcutColors.get(key)?.let { return@withLock Color(it) }
+                val preferences = context.getSharedPreferences("shortcut_palettes_v1", Context.MODE_PRIVATE)
+                val dominant =
+                    if (preferences.contains(key)) {
+                        preferences.getInt(key, 0)
+                    } else {
+                        val request =
+                            ImageRequest
+                                .Builder(context)
+                                .artworkColors(artworkUrl)
+                                .allowHardware(false)
+                                .build()
+                        val result = imageLoader.execute(request) as? SuccessResult ?: return@withLock null
+                        val colors = quantize(result.image.toBitmap(), includeNeutral = true)
+                        val color = colors.maxByOrNull { it.value }?.key ?: return@withLock null
+                        val editor = preferences.edit().putInt(key, color)
+                        val keys = preferences.all.keys
+                        if (keys.size >= 256) {
+                            keys
+                                .asSequence()
+                                .filter { it != key }
+                                .take(keys.size - 255)
+                                .forEach { editor.remove(it) }
+                        }
+                        editor.apply()
+                        color
+                    }
+                shortcutColors.put(key, dominant)
+                Color(dominant)
+            }
+        }
 
     suspend fun extractColors(
         context: Context,
@@ -57,7 +101,10 @@ object PlayerColorExtractor {
         return colorsFromPalette(palette, fallbackColor)
     }
 
-    private suspend fun quantize(bitmap: Bitmap): Map<Int, Int> =
+    private suspend fun quantize(
+        bitmap: Bitmap,
+        includeNeutral: Boolean = false,
+    ): Map<Int, Int> =
         withContext(Dispatchers.Default) {
             val scale = sqrt(10_000.0 / (bitmap.width.toDouble() * bitmap.height)).coerceAtMost(1.0)
             val source =
@@ -69,7 +116,7 @@ object PlayerColorExtractor {
             try {
                 val pixels = IntArray(source.width * source.height)
                 source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
-                quantizePixels(pixels)
+                quantizePixels(pixels, includeNeutral)
             } finally {
                 if (source !== bitmap) source.recycle()
             }
@@ -80,18 +127,21 @@ object PlayerColorExtractor {
         fallbackColor: Color,
     ): PlayerArtworkColors = colorsFromPalette(quantizePixels(pixels), fallbackColor)
 
-    private fun quantizePixels(pixels: IntArray): Map<Int, Int> {
+    private fun quantizePixels(
+        pixels: IntArray,
+        includeNeutral: Boolean = false,
+    ): Map<Int, Int> {
         val accepted = IntArray(pixels.size)
         var count = 0
         for (pixel in pixels) {
-            if (pixel ushr 24 >= 128 && isAllowedColor(pixel)) accepted[count++] = pixel or 0xFF000000.toInt()
+            if (pixel ushr 24 >= 128 && (includeNeutral || isAllowedColor(pixel))) accepted[count++] = pixel or 0xFF000000.toInt()
         }
         val opaque = if (count == accepted.size) accepted else accepted.copyOf(count)
         val colors =
             if (opaque.isEmpty()) {
                 emptyMap()
             } else {
-                QuantizerCelebi.quantize(opaque, 8).filterKeys(::isAllowedColor)
+                QuantizerCelebi.quantize(opaque, 8).let { if (includeNeutral) it else it.filterKeys(::isAllowedColor) }
             }
         return colors
     }

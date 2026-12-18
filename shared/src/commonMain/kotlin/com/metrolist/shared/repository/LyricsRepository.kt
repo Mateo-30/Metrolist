@@ -42,6 +42,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -315,6 +317,7 @@ class LyricsRepository(
     private val songwritersCacheGuard = Mutex()
     private val songwritersCache = linkedMapOf<String, List<String>>()
 
+    private val automaticProviderSlots = Semaphore(2)
     private val previewLyricsMutex = Mutex()
     private var previewLyrics: LyricsProviderResult? = null
     private var previewLyricsProviders: List<LyricsProvider>? = null
@@ -379,20 +382,25 @@ class LyricsRepository(
             preferredProviders + if (isVideoContext) listOf(LyricsProvider.SIMPMUSIC) else emptyList(),
         )
 
-    private fun cachedLyricsResult(
+    private suspend fun cachedLyricsResult(
         entity: LyricsEntity?,
         providers: List<LyricsProvider>,
     ): LyricsWithProviderModel? =
-        entity?.userLyrics?.let { LyricsWithProviderModel(it, USER_LYRICS_PROVIDER, isUserSelected = true) } ?: entity
-            ?.takeIf {
-                it.provider != LyricsEntity.LYRICS_NOT_FOUND && it.lyrics.isNotBlank() &&
-                    (
-                        it.isLegacyProtected || it.isUserSelected || isLocalLyricsProvider(it.provider) ||
-                            isRetiredLyricsProvider(it.provider) ||
-                            providerPriority(it.provider, providers) != Int.MAX_VALUE
-                    ) &&
-                    (it.isLegacyProtected || isLocalLyricsProvider(it.provider) || usableProviderLyrics(LyricsUtils.parseLyrics(it.lyrics)))
-            }?.let { LyricsWithProviderModel(it.lyrics, it.provider, isUserSelected = it.isUserSelected || it.isLegacyProtected) }
+        withContext(Dispatchers.Default) {
+            entity?.userLyrics?.let { LyricsWithProviderModel(it, USER_LYRICS_PROVIDER, isUserSelected = true) } ?: entity
+                ?.takeIf {
+                    it.provider != LyricsEntity.LYRICS_NOT_FOUND && it.lyrics.isNotBlank() &&
+                        (
+                            it.isLegacyProtected || it.isUserSelected || isLocalLyricsProvider(it.provider) ||
+                                isRetiredLyricsProvider(it.provider) ||
+                                providerPriority(it.provider, providers) != Int.MAX_VALUE
+                        ) &&
+                        (
+                            it.isLegacyProtected || isLocalLyricsProvider(it.provider) ||
+                                usableProviderLyrics(LyricsUtils.parseLyrics(it.lyrics))
+                        )
+                }?.let { LyricsWithProviderModel(it.lyrics, it.provider, isUserSelected = it.isUserSelected || it.isLegacyProtected) }
+        }
 
     suspend fun getLyrics(
         videoId: String,
@@ -438,12 +446,23 @@ class LyricsRepository(
             }
         if (!skipCache && cachedMissExpiry(cachedLyrics, lookupKey) != null) return null
         val cachedResult = cachedLyricsResult(cachedLyrics, providers)
+        val cachedTiming =
+            if (!skipCache && cachedResult != null && !cachedResult.isUserSelected &&
+                !isLocalLyricsProvider(cachedResult.provider)
+            ) {
+                withContext(Dispatchers.Default) { lyricsTimingKind(LyricsUtils.parseLyrics(cachedResult.lyrics)) }
+            } else {
+                LyricsTimingKind.UNSYNCED
+            }
         if (!skipCache && cachedResult != null &&
             (
                 cachedResult.isUserSelected || isLocalLyricsProvider(cachedResult.provider) ||
                     (
-                        providerPriority(cachedResult.provider, providers) == 0 &&
-                            lyricsTimingKind(LyricsUtils.parseLyrics(cachedResult.lyrics)) >= preferredTiming
+                        cachedTiming == LyricsTimingKind.WORD_SYNCED ||
+                            (
+                                providerPriority(cachedResult.provider, providers) == 0 &&
+                                    cachedTiming >= preferredTiming
+                            )
                     )
             )
         ) {
@@ -451,7 +470,7 @@ class LyricsRepository(
         }
 
         var finalResult = cachedResult.takeUnless { skipCache }
-        var bestTimingKind = finalResult?.let { lyricsTimingKind(LyricsUtils.parseLyrics(it.lyrics)) } ?: LyricsTimingKind.UNSYNCED
+        var bestTimingKind = cachedTiming
         var bestProviderIndex = finalResult?.let { providerPriority(it.provider, providers) } ?: Int.MAX_VALUE
         var hadProviderFailure = false
         finalResult?.let { onLyricsAvailable(it) }
@@ -462,12 +481,15 @@ class LyricsRepository(
         ) {
             hadProviderFailure = hadProviderFailure || fetch.failed
             for (candidate in fetch.lyrics) {
-                val parsed = LyricsUtils.parseLyrics(candidate.lyrics)
-                if (!usableProviderLyrics(parsed)) {
+                val timingKind =
+                    withContext(Dispatchers.Default) {
+                        val parsed = LyricsUtils.parseLyrics(candidate.lyrics)
+                        if (usableProviderLyrics(parsed)) lyricsTimingKind(parsed) else null
+                    }
+                if (timingKind == null) {
                     hadProviderFailure = true
                     continue
                 }
-                val timingKind = lyricsTimingKind(parsed)
                 val synced = timingKind != LyricsTimingKind.UNSYNCED
                 val bestSynced = bestTimingKind != LyricsTimingKind.UNSYNCED
                 val better =
@@ -496,12 +518,40 @@ class LyricsRepository(
         // Offline, provider requests only time out; keep what is saved and cache no miss.
         if (!isOnline()) return finalResult
 
-        for ((index, provider) in providers.withIndex()) {
+        for (batch in providers.withIndex().chunked(2)) {
             currentCoroutineContext().ensureActive()
-            if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) continue
-            val fetch = fetchProviderLyrics(lookupVideoId, title, artist, duration, album, provider, isVideoContext = isVideoContext)
-            acceptFetch(fetch, index)
-            if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) break
+            val pending = batch.takeWhile { bestTimingKind < preferredTiming || it.index < bestProviderIndex }
+            if (pending.isEmpty()) break
+            coroutineScope {
+                val completed = Channel<Pair<Int, ProviderLyricsFetch>>(pending.size)
+                val jobs =
+                    pending.map { (index, provider) ->
+                        launch {
+                            val fetch =
+                                automaticProviderSlots.withPermit {
+                                    fetchProviderLyrics(
+                                        lookupVideoId,
+                                        title,
+                                        artist,
+                                        duration,
+                                        album,
+                                        provider,
+                                        isVideoContext = isVideoContext,
+                                    )
+                                }
+                            completed.send(index to fetch)
+                        }
+                    }
+                val bestPossibleIndex = pending.first().index
+                repeat(pending.size) {
+                    val (index, fetch) = completed.receive()
+                    acceptFetch(fetch, index)
+                    if (bestTimingKind >= preferredTiming && bestProviderIndex <= bestPossibleIndex) {
+                        jobs.forEach { it.cancel() }
+                        return@coroutineScope
+                    }
+                }
+            }
         }
 
         val selectedResult = finalResult

@@ -18,6 +18,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.WordTimestamp
 import com.metrolist.shared.settings.Settings
@@ -91,6 +93,48 @@ internal fun instagramFragmentIndex(
     return index.takeIf { fragments.getOrNull(it)?.let { fragment -> positionMs < fragment.endMs } == true } ?: -1
 }
 
+val LocalMateopLyricsClock = staticCompositionLocalOf<State<Long>?> { null }
+
+@Composable
+fun CompactMateopLyrics(
+    entries: List<LyricsEntry>,
+    timingOffsetMs: Int,
+    textColor: Color,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val clock = LocalMateopLyricsClock.current ?: return
+    if (!remember(entries) { LyricsUtils.hasPlaybackTiming(entries) }) return
+    val offset = LyricsUtils.combinedLyricsOffsetMs(timingOffsetMs, Settings.shared.globalLyricsOffsetMs)
+    val position =
+        remember(clock, offset) {
+            derivedStateOf { LyricsUtils.lyricsPositionForOffset(clock.value, offset) }
+        }
+    InstagramLyrics(entries, position, textColor, 1f, isPlaying, modifier, compact = true)
+}
+
+internal fun compactFragments(entries: List<InstagramFragment>): List<InstagramFragment> =
+    entries.flatMap { fragment ->
+        val groups = fragment.words.chunked(3)
+        groups
+            .mapIndexed { index, words ->
+                val start = if (index == 0) fragment.startMs else (words.first().startTime * 1000).toLong()
+                val nextGroup = groups.getOrNull(index + 1)?.first()?.let { (it.startTime * 1000).toLong() }
+                val end = minOf(nextGroup ?: fragment.endMs, fragment.endMs)
+                InstagramFragment(
+                    start,
+                    end,
+                    buildString {
+                        words.forEach { word ->
+                            append(word.text)
+                            if (word.hasTrailingSpace) append(' ')
+                        }
+                    }.trimEnd(),
+                    words,
+                )
+            }.filter { it.startMs < it.endMs }
+    }
+
 @Composable
 internal fun InstagramLyrics(
     entries: List<LyricsEntry>,
@@ -99,37 +143,61 @@ internal fun InstagramLyrics(
     textSizeMultiplier: Float,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
-    val fragments = remember(entries) { instagramFragments(entries) }
+    val fragments =
+        remember(entries, compact) {
+            val full = instagramFragments(entries)
+            if (compact) compactFragments(full) else full
+        }
     val fragmentIndex by remember(fragments, position) {
         derivedStateOf { instagramFragmentIndex(fragments, position.value) }
     }
     val settings = Settings.shared
     val animated = settings.instagramLyricsAnimations
-    val apple = settings.mateopLyricsStyle != "INSTAGRAM"
-    val revealWords = settings.mateopLyricsStyle != "APPLE"
-    val brightness = settings.mateopLyricsBrightness.coerceIn(0f, 100f) / 100f
+    val apple = compact || settings.mateopLyricsStyle != "INSTAGRAM"
+    val revealWords = compact || settings.mateopLyricsStyle != "APPLE"
+    val brightness = (if (compact) settings.mateopMiniLyricsBrightness else settings.mateopLyricsBrightness).coerceIn(0f, 100f) / 100f
     val glow = settings.mateopLyricsGlow.coerceIn(0f, 100f) / 100f
-    val motion = settings.mateopLyricsMotion.coerceIn(0f, 100f) / 100f
+    val motion = (if (compact) settings.mateopMiniLyricsMotion else settings.mateopLyricsMotion).coerceIn(0f, 100f) / 100f
     val lyricColor =
-        when (settings.mateopLyricsColor) {
-            "WHITE" -> Color.White
-            "WARM" -> Color(0xFFFFD38A)
-            "ACCENT" -> MaterialTheme.colorScheme.primary
-            else -> textColor
+        if (compact) {
+            textColor
+        } else {
+            when (settings.mateopLyricsColor) {
+                "WHITE" -> Color.White
+                "WARM" -> Color(0xFFFFD38A)
+                "ACCENT" -> MaterialTheme.colorScheme.primary
+                else -> textColor
+            }
         }
-    val duration = (220 / settings.instagramLyricsAnimationSpeed.coerceIn(0.5f, 2f)).toInt()
+    val duration =
+        (
+            220 /
+                (if (compact) settings.mateopMiniLyricsSpeed else settings.instagramLyricsAnimationSpeed).coerceIn(
+                    0.5f,
+                    2f,
+                )
+        ).toInt()
     val alignment =
-        when (settings.lyricsTextPosition.uppercase()) {
-            "LEFT" -> TextAlign.Start
-            "RIGHT" -> TextAlign.End
-            else -> TextAlign.Center
+        if (compact) {
+            TextAlign.Center
+        } else {
+            when (settings.lyricsTextPosition.uppercase()) {
+                "LEFT" -> TextAlign.Start
+                "RIGHT" -> TextAlign.End
+                else -> TextAlign.Center
+            }
         }
     val placement =
-        when (settings.instagramLyricsVerticalPosition) {
-            "TOP" -> Alignment.TopCenter
-            "BOTTOM" -> Alignment.BottomCenter
-            else -> Alignment.Center
+        if (compact) {
+            Alignment.Center
+        } else {
+            when (settings.instagramLyricsVerticalPosition) {
+                "TOP" -> Alignment.TopCenter
+                "BOTTOM" -> Alignment.BottomCenter
+                else -> Alignment.Center
+            }
         }
     val baseStyle =
         MaterialTheme.typography.headlineLarge.copy(
@@ -138,10 +206,13 @@ internal fun InstagramLyrics(
             color = lyricColor,
         )
     val textMeasurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = placement) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().padding(horizontal = if (compact) 2.dp else 24.dp, vertical = if (compact) 2.dp else 12.dp),
+        contentAlignment = placement,
+    ) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val maximumSize = (settings.lyricsTextSize * textSizeMultiplier).coerceAtLeast(1f)
+        val maximumSize = if (compact) settings.mateopMiniLyricsSize else (settings.lyricsTextSize * textSizeMultiplier).coerceAtLeast(1f)
 
         AnimatedContent(
             targetState = fragmentIndex,
