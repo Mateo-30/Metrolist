@@ -1,4 +1,0 @@
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/mateop_icon_cristal_perla_edge" />
-    <foreground android:drawable="@drawable/mateop_icon_cristal_perla_safe" />
-</adaptive-icon>
