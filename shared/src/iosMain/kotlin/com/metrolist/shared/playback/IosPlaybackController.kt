@@ -1952,6 +1952,7 @@ internal class IosPlaybackController(
         if (guestLocked) return
         val songs = queue.ifEmpty { listOf(song) }
         if (songs.none { !it.isUnavailable }) return
+        val shuffleNewQueue = shuffle || retainQueueShuffle()
         if (interceptDeviceCommand(
                 DcPlaybackCommand(
                     DcPlaybackAction.REPLACE_QUEUE,
@@ -1960,7 +1961,7 @@ internal class IosPlaybackController(
                     title = title,
                     finite = queue.isNotEmpty(),
                     songsOnly = songsOnly,
-                    enabled = shuffle,
+                    enabled = shuffleNewQueue,
                     preserveHistory = false,
                     startPlaying = localSongChangeStartsPlayback(),
                 ),
@@ -1973,9 +1974,20 @@ internal class IosPlaybackController(
         clearRadioState()
         recommendationsSongsOnly = songsOnly
         isFiniteQueue = queue.isNotEmpty()
-        val selectedSong = requestPlayback(song, songs, index, startPlaying = localSongChangeStartsPlayback(), shuffle = shuffle) ?: return
+        val selectedSong =
+            requestPlayback(
+                song,
+                songs,
+                index,
+                startPlaying = localSongChangeStartsPlayback(),
+                preserveShuffle = false,
+                shuffle = shuffleNewQueue,
+            ) ?: return
         if (queue.size <= 1 && selectedSong.startsRadio) bootstrapRecommendations(selectedSong.id)
     }
+
+    private fun retainQueueShuffle(): Boolean =
+        Settings.shared.persistentShuffleAcrossQueues && (controllerPlayback.value?.queue?.isShuffled ?: isShuffled.value)
 
     override fun playQueue(
         songs: List<SongItem>,
@@ -1993,6 +2005,8 @@ internal class IosPlaybackController(
                     index = adjustedIndex,
                     title = queueTitle,
                     finite = true,
+                    enabled = retainQueueShuffle(),
+                    preserveHistory = false,
                     startPlaying = localSongChangeStartsPlayback(),
                 ),
             )
