@@ -724,7 +724,7 @@ private fun SettingsPageList(
     LaunchedEffect(page.id, highlightedItemId, highlightedGroupIndex) {
         if (highlightedGroupIndex >= 0) listState.scrollToItem(highlightedGroupIndex)
     }
-    val hasPreview = page.id == SettingsPageId.LYRICS
+    val hasPreview = page.id == SettingsPageId.LYRICS || page.id == SettingsPageId.MATEOP30
     val fixedPreview = hasPreview && !LocalIsTv.current
     val effectiveOnRefresh = onRefresh.takeIf { isPullToRefreshSupported && !LocalIsTv.current }
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = if (fixedPreview) contentPadding.calculateTopPadding() else 0.dp)) {
@@ -1197,7 +1197,7 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = 64.dp)
                     .clip(shape)
                     .background(background)
                     .focusOutline(shape)
@@ -1228,10 +1228,10 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = 16.dp, vertical = 16.dp),
+                    ).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         item.title,

@@ -6001,4 +6001,20 @@
     <string name="mateop_mini_lyrics_brightness">Mini player highlight intensity</string>
     <string name="mateop_mini_lyrics_motion">Mini player movement intensity</string>
     <string name="mateop_mini_lyrics_speed">Mini player animation speed</string>
+    <string name="mateop_icon_degradado_electrico">Electric gradient</string>
+    <string name="mateop_icon_aurum_oscuro">Dark Aurum</string>
+    <string name="mateop_icon_plata_esmerilada">Frosted silver</string>
+    <string name="mateop_icon_nebulosa_violeta">Violet nebula</string>
+    <string name="mateop_icon_cristal_perla">Pearl crystal</string>
+    <string name="mateop_icon_neon_synth">Synth neon</string>
+    <string name="mateop_icon_aurora_espectral">Spectral aurora</string>
+    <string name="mateop_icon_titanio_cepillado">Brushed titanium</string>
+    <string name="mateop_icon_neon_minimalista">Minimal neon</string>
+    <string name="mateop_settings_summary">Icon, synchronized lyrics and player background</string>
+    <string name="mateop_choose_app_icon">Choose a design</string>
+    <string name="mateop_main_player">Lyrics in the player</string>
+    <string name="mateop_background_group">Player background</string>
+    <string name="mateop_mini_group">Mini player</string>
+    <string name="mateop_reset_group">Restore defaults</string>
+    <string name="settings_number_sp">%1$d sp</string>
 </resources>

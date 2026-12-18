@@ -8,209 +8,100 @@ package com.metrolist.android.utils
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.annotation.DrawableRes
 import com.metrolist.android.R
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.app_icon_aurum_dark
-import com.metrolist.shared.generated.resources.app_icon_aurum_light
-import com.metrolist.shared.generated.resources.app_icon_gradient_dark
-import com.metrolist.shared.generated.resources.app_icon_gradient_light
-import com.metrolist.shared.generated.resources.app_icon_haze_dark
-import com.metrolist.shared.generated.resources.app_icon_haze_light
-import com.metrolist.shared.generated.resources.app_icon_leap_dark
-import com.metrolist.shared.generated.resources.app_icon_leap_light
-import com.metrolist.shared.generated.resources.app_icon_metromallow
-import com.metrolist.shared.generated.resources.app_icon_neural_aero
-import com.metrolist.shared.generated.resources.app_icon_neural_synth
-import com.metrolist.shared.generated.resources.app_icon_original
-import com.metrolist.shared.generated.resources.app_icon_rainbow_aurora
-import com.metrolist.shared.generated.resources.app_icon_rainbow_spectrum
-import com.metrolist.shared.generated.resources.app_icon_static
-import com.metrolist.shared.generated.resources.app_icon_train_black
-import com.metrolist.shared.generated.resources.app_icon_train_white
-import com.metrolist.shared.generated.resources.app_icon_zenith_dark
-import com.metrolist.shared.generated.resources.app_icon_zenith_light
+import com.metrolist.shared.generated.resources.mateop_icon_aurora_espectral
+import com.metrolist.shared.generated.resources.mateop_icon_aurum_oscuro
+import com.metrolist.shared.generated.resources.mateop_icon_cristal_perla
+import com.metrolist.shared.generated.resources.mateop_icon_degradado_electrico
+import com.metrolist.shared.generated.resources.mateop_icon_nebulosa_violeta
+import com.metrolist.shared.generated.resources.mateop_icon_neon_minimalista
+import com.metrolist.shared.generated.resources.mateop_icon_neon_synth
+import com.metrolist.shared.generated.resources.mateop_icon_plata_esmerilada
+import com.metrolist.shared.generated.resources.mateop_icon_titanio_cepillado
 import com.metrolist.shared.settings.Settings
 import org.jetbrains.compose.resources.StringResource
-
-private const val MANIFEST_PACKAGE = "com.metrolist.android"
-private val LEGACY_ALIAS_NAMES = listOf("MainActivityDefault", "MainActivityDynamic", "MainActivityDynamicBg")
 
 enum class AppIcon(
     val aliasName: String,
     val labelRes: StringResource,
     @DrawableRes val previewRes: Int,
-    @DrawableRes val previewBackgroundRes: Int? = null,
-    val enabledByDefault: Boolean = false,
 ) {
-    ORIGINAL(
-        aliasName = "MainActivityOriginal",
-        labelRes = Res.string.app_icon_original,
-        previewRes = R.drawable.ic_launcher_foreground,
-        previewBackgroundRes = R.drawable.app_icon_original_background,
-        enabledByDefault = true,
+    DEGRADADO_ELECTRICO(
+        "MainActivityMateopElectricGradient",
+        Res.string.mateop_icon_degradado_electrico,
+        R.drawable.mateop_icon_degradado_electrico,
     ),
-    AURUM_DARK(
-        aliasName = "MainActivityAurumDark",
-        labelRes = Res.string.app_icon_aurum_dark,
-        previewRes = R.drawable.app_icon_aurum_dark_foreground,
-        previewBackgroundRes = R.drawable.app_icon_aurum_dark_background,
+    AURUM_OSCURO("MainActivityMateopDarkAurum", Res.string.mateop_icon_aurum_oscuro, R.drawable.mateop_icon_aurum_oscuro),
+    PLATA_ESMERILADA("MainActivityMateopFrostedSilver", Res.string.mateop_icon_plata_esmerilada, R.drawable.mateop_icon_plata_esmerilada),
+    NEBULOSA_VIOLETA("MainActivityMateopVioletNebula", Res.string.mateop_icon_nebulosa_violeta, R.drawable.mateop_icon_nebulosa_violeta),
+    CRISTAL_PERLA("MainActivityMateopPearlCrystal", Res.string.mateop_icon_cristal_perla, R.drawable.mateop_icon_cristal_perla),
+    NEON_SYNTH("MainActivityMateopSynthNeon", Res.string.mateop_icon_neon_synth, R.drawable.mateop_icon_neon_synth),
+    AURORA_ESPECTRAL("MainActivityMateopSpectralAurora", Res.string.mateop_icon_aurora_espectral, R.drawable.mateop_icon_aurora_espectral),
+    TITANIO_CEPILLADO(
+        "MainActivityMateopBrushedTitanium",
+        Res.string.mateop_icon_titanio_cepillado,
+        R.drawable.mateop_icon_titanio_cepillado,
     ),
-    AURUM_LIGHT(
-        aliasName = "MainActivityAurumLight",
-        labelRes = Res.string.app_icon_aurum_light,
-        previewRes = R.drawable.app_icon_aurum_light_foreground,
-        previewBackgroundRes = R.drawable.app_icon_aurum_light_background,
-    ),
-    HAZE_DARK(
-        aliasName = "MainActivityHazeDark",
-        labelRes = Res.string.app_icon_haze_dark,
-        previewRes = R.drawable.app_icon_haze_dark_foreground,
-        previewBackgroundRes = R.drawable.app_icon_haze_dark_background,
-    ),
-    ARCTIC_HAZE(
-        aliasName = "MainActivityArcticHaze",
-        labelRes = Res.string.app_icon_haze_light,
-        previewRes = R.drawable.app_icon_arctic_haze_foreground,
-        previewBackgroundRes = R.drawable.app_icon_arctic_haze_background,
-    ),
-    LEAP_DARK(
-        aliasName = "MainActivityLeapDark",
-        labelRes = Res.string.app_icon_leap_dark,
-        previewRes = R.drawable.app_icon_leap_dark_foreground,
-        previewBackgroundRes = R.drawable.app_icon_leap_dark_background,
-    ),
-    LAVENDER_LEAP(
-        aliasName = "MainActivityLavenderLeap",
-        labelRes = Res.string.app_icon_leap_light,
-        previewRes = R.drawable.app_icon_lavender_leap_foreground,
-        previewBackgroundRes = R.drawable.app_icon_lavender_leap_background,
-    ),
-    METROMALLOW(
-        aliasName = "MainActivityMetromallow",
-        labelRes = Res.string.app_icon_metromallow,
-        previewRes = R.drawable.app_icon_metromallow_foreground,
-        previewBackgroundRes = R.drawable.app_icon_metromallow_background,
-    ),
-    NEURAL_AERO(
-        aliasName = "MainActivityNeuralAero",
-        labelRes = Res.string.app_icon_neural_aero,
-        previewRes = R.drawable.app_icon_neural_aero_foreground,
-    ),
-    NEURAL_SYNTH(
-        aliasName = "MainActivityNeuralSynth",
-        labelRes = Res.string.app_icon_neural_synth,
-        previewRes = R.drawable.app_icon_neural_synth_foreground,
-    ),
-    PRIDE_SPECIAL(
-        aliasName = "MainActivityPrideSpecial",
-        labelRes = Res.string.app_icon_rainbow_aurora,
-        previewRes = R.drawable.app_icon_pride_special_foreground,
-        previewBackgroundRes = R.drawable.app_icon_pride_special_background,
-    ),
-    PRIDE_SPECTRUM(
-        aliasName = "MainActivityPrideSpectrum",
-        labelRes = Res.string.app_icon_rainbow_spectrum,
-        previewRes = R.drawable.app_icon_pride_spectrum_foreground,
-        previewBackgroundRes = R.drawable.app_icon_pride_spectrum_background,
-    ),
-    STATIC(
-        aliasName = "MainActivityKayeStatic",
-        labelRes = Res.string.app_icon_static,
-        previewRes = R.drawable.app_icon_static_foreground,
-        previewBackgroundRes = R.drawable.app_icon_static_background,
-    ),
-    ZENITH_WHITE(
-        aliasName = "MainActivityZenithWhite",
-        labelRes = Res.string.app_icon_zenith_dark,
-        previewRes = R.drawable.app_icon_zenith_white_foreground,
-        previewBackgroundRes = R.drawable.app_icon_zenith_white_background,
-    ),
-    ZENITH_BLACK(
-        aliasName = "MainActivityZenithBlack",
-        labelRes = Res.string.app_icon_zenith_light,
-        previewRes = R.drawable.app_icon_zenith_black_foreground,
-        previewBackgroundRes = R.drawable.app_icon_zenith_black_background,
-    ),
-    GRADIENT(
-        aliasName = "MainActivityGradient",
-        labelRes = Res.string.app_icon_gradient_dark,
-        previewRes = R.drawable.app_icon_gradient_full,
-    ),
-    GRADIENT_LIGHT(
-        aliasName = "MainActivityGradientLight",
-        labelRes = Res.string.app_icon_gradient_light,
-        previewRes = R.drawable.app_icon_gradient_light_full,
-    ),
-    TRAIN_BLACK(
-        aliasName = "MainActivityTrainBlack",
-        labelRes = Res.string.app_icon_train_black,
-        previewRes = R.drawable.app_icon_train_black_full,
-    ),
-    TRAIN_WHITE(
-        aliasName = "MainActivityTrainWhite",
-        labelRes = Res.string.app_icon_train_white,
-        previewRes = R.drawable.app_icon_train_white_full,
-    ),
+    NEON_MINIMALISTA("MainActivityMateopMinimalNeon", Res.string.mateop_icon_neon_minimalista, R.drawable.mateop_icon_neon_minimalista),
     ;
 
     companion object {
-        fun fromPreference(value: String): AppIcon = entries.firstOrNull { it.name == value } ?: ORIGINAL
+        fun fromPreference(value: String): AppIcon =
+            entries.firstOrNull { it.name == value } ?: when (value) {
+                "AURUM_DARK" -> AURUM_OSCURO
+                "NEURAL_SYNTH" -> NEON_SYNTH
+                "PRIDE_SPECTRUM" -> AURORA_ESPECTRAL
+                else -> DEGRADADO_ELECTRICO
+            }
     }
 }
 
 object IconUtils {
     @Synchronized
-    fun syncWithPreference(context: Context) = setIcon(context, AppIcon.fromPreference(Settings.shared.appIcon))
+    fun syncWithPreference(context: Context) {
+        val settings = Settings.shared
+        val selected = AppIcon.fromPreference(settings.appIcon)
+        setIcon(context, selected)
+        if (settings.appIcon != selected.name) settings.appIcon = selected.name
+    }
 
     @Synchronized
     fun setIcon(
         context: Context,
         icon: AppIcon,
     ) {
-        val pm = context.packageManager
-        val selectedComponent = icon.componentName(context)
-
-        if (!pm.isEnabled(selectedComponent, icon.enabledByDefault)) {
-            pm.setComponentEnabledSetting(
-                selectedComponent,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP,
+        val manager = context.packageManager
+        val flags = PackageManager.DONT_KILL_APP
+        val changes =
+            (listOf(icon) + AppIcon.entries.filterNot { it == icon }).mapNotNull { candidate ->
+                val component = ComponentName(context, "com.metrolist.android.${candidate.aliasName}")
+                val current = manager.getComponentEnabledSetting(component)
+                val enabled =
+                    current == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                        (current == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && candidate == AppIcon.DEGRADADO_ELECTRICO)
+                if (enabled == (candidate == icon)) return@mapNotNull null
+                val state =
+                    if (candidate ==
+                        icon
+                    ) {
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    } else {
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    }
+                component to state
+            }
+        if (changes.isEmpty()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            manager.setComponentEnabledSettings(
+                changes.map { (component, state) ->
+                    PackageManager.ComponentEnabledSetting(component, state, flags)
+                },
             )
-        }
-
-        AppIcon.entries.filterNot { it == icon }.forEach { other ->
-            val component = other.componentName(context)
-            if (pm.isEnabled(component, other.enabledByDefault)) {
-                pm.setComponentEnabledSetting(
-                    component,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP,
-                )
-            }
-        }
-
-        LEGACY_ALIAS_NAMES.forEach { aliasName ->
-            val component = ComponentName(context, "$MANIFEST_PACKAGE.$aliasName")
-            if (pm.getComponentEnabledSetting(component) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-                pm.setComponentEnabledSetting(
-                    component,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP,
-                )
-            }
+        } else {
+            changes.forEach { (component, state) -> manager.setComponentEnabledSetting(component, state, flags) }
         }
     }
-
-    private fun AppIcon.componentName(context: Context) = ComponentName(context, "$MANIFEST_PACKAGE.$aliasName")
-
-    private fun PackageManager.isEnabled(
-        component: ComponentName,
-        enabledByDefault: Boolean,
-    ): Boolean =
-        when (getComponentEnabledSetting(component)) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> enabledByDefault
-            else -> false
-        }
 }

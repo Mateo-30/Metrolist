@@ -100,7 +100,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 settings.themeMode = ThemeMode.valueOf(id)
             }
             val appIconChoices = host.hostChoices[SettingsHostChoice.APP_ICON].orEmpty()
-            if (appIconChoices.isNotEmpty()) {
+            if (appIconChoices.isNotEmpty() && SettingsPageId.MATEOP30 !in host.availablePages) {
                 val selectedIconLabel = appIconChoices.firstOrNull { it.id == settings.appIcon }?.label
                 val onAppIconClick = host.onAppIconClick
                 if (onAppIconClick != null) {

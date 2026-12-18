@@ -86,6 +86,7 @@ import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.CollectionExportDialog
 import com.metrolist.android.ui.menu.PlaylistMenu
 import com.metrolist.android.ui.menu.SongMenu
+import com.metrolist.android.utils.AppIcon
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.android.utils.readPlaylistCover
 import com.metrolist.android.viewmodels.PlaylistViewModel
@@ -109,7 +110,6 @@ import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.generated.resources.edit_playlist_cover
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.error_unknown
-import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.more
 import com.metrolist.shared.generated.resources.no_new_playlist_suggestions
 import com.metrolist.shared.generated.resources.playlist_cover_update_failed
@@ -180,12 +180,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 import java.io.File
+import androidx.compose.ui.res.painterResource as androidPainterResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
@@ -1173,7 +1173,7 @@ fun PlaylistScreen(
                                 )
                             } else {
                                 Image(
-                                    painterResource(Res.drawable.logo),
+                                    androidPainterResource(AppIcon.fromPreference(Settings.shared.appIcon).previewRes),
                                     contentDescription = null,
                                     modifier =
                                         Modifier

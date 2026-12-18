@@ -204,7 +204,7 @@
     <string name="storage_in_total">%1$s en total</string>
     <string name="downloads">Descargas</string>
     <string name="youtube_playlists">Listas de reproducción de YouTube</string>
-    <string name="podcasts">Podcasts</string>
+    <string name="podcasts">Pódcasts</string>
     <string name="download_location">Ubicación de descarga</string>
     <string name="animated_cover_resolution">Calidad de las portadas animadas</string>
     <string name="animated_cover_resolution_low">Baja (360p)</string>
@@ -259,7 +259,7 @@
     <string name="credits_license_name">Licencia</string>
     <string name="credits_license_desc">Metrolist se distribuye bajo la licencia GPL-3.0</string>
     <string name="devmode_already_active" translatable="true">El modo desarrollador ya está activado</string>
-    <string name="discord_enable_rich_presence">Discord Rich Presence</string>
+    <string name="discord_enable_rich_presence">Mostrar actividad musical en Discord</string>
     <string name="discord_listen_to_metrolist">Escuchar en Metrolist</string>
     <string name="discord_login_description">Conecta tu cuenta de Discord</string>
     <string name="discord_rich_presence">Rich Presence</string>
@@ -310,7 +310,7 @@
     <string name="appearance_title">Apariencia</string>
     <string name="appearance_theme">Tema</string>
     <string name="appearance_style">Estilo</string>
-    <string name="appearance_app_icon">Ícono de aplicación</string>
+    <string name="appearance_app_icon">Icono de la aplicación</string>
     <string name="appearance_app_icon_credit">Íconos alternativos de Kayé (@thy_k) y Tenzor (@tenzor_kaelith)</string>
     <string name="material_you" translatable="false">Material You</string>
     <string name="material_you_description">Usar una paleta de colores generada con Material You</string>
@@ -546,7 +546,7 @@
     <string name="listen_together_host">Anfitrión</string>
     <string name="player_type">Tipo de reproductor</string>
     <string name="player_type_modern">Moderno</string>
-    <string name="player_type_vintage">Vintage</string>
+    <string name="player_type_vintage">Clásico</string>
     <string name="player_thumbnail_style">Miniatura</string>
     <string name="player_background_style">Fondo</string>
     <string name="themed">Temático</string>
@@ -807,7 +807,7 @@
     <string name="playlist_update_failed">Error al actualizar la lista de reproducción</string>
     <string name="play_playlist">Reproducir lista de reproducción</string>
     <string name="play_track_by_artist">Reproducir %1$s de %2$s</string>
-    <string name="podcast">Podcast</string>
+    <string name="podcast">Pódcast</string>
     <string name="profile">Perfil</string>
     <string name="profiles">Perfiles</string>
     <string name="queued_song">%1$s en fila</string>
@@ -1128,7 +1128,7 @@
     <string name="turntable_widget_description">Widget de portada circular con controles de reproducción</string>
     <string name="widget_music_player">Reproductor de música</string>
     <string name="widget_turntable">Tocadiscos</string>
-    <string name="listen_together">Listen Together</string>
+    <string name="listen_together">Escuchar juntos</string>
     <string name="listen_together_server_url">URL del servidor</string>
     <string name="listen_together_connected">Conectado</string>
     <string name="listen_together_reconnecting">Reconectando…</string>
@@ -2709,7 +2709,7 @@
     <string name="listenbrainz_server_url">URL del servidor</string>
     <string name="listenbrainz_server_url_description">Deja el campo en blanco para usar ListenBrainz. Si usas un servidor compatible como Koito, ingresa la dirección de su API.</string>
     <string name="listenbrainz_invalid_server_url">Ingresa una dirección http o https</string>
-    <string name="scrobbling">Scrobbling</string>
+    <string name="scrobbling">Registro de reproducciones</string>
     <string name="scrobble_service">Servicio</string>
     <string name="scrobble_connected_as">Conectado como %1$s</string>
     <string name="sonosphere_enable_description">Enviar canciones reproducidas a Sonosphere</string>
@@ -2749,7 +2749,7 @@
     <string name="device_connect_server_port_label">Puerto de servidor fijo</string>
     <string name="device_connect_server_port_hint">Ingresa un número entre 1024 y 65535, o 0 para la selección automática.</string>
     <string name="device_connect_server_port_auto">Auto (aleatorio)</string>
-    <string name="device_connect_server_port_auto_active">Auto (%1$d)</string>
+    <string name="device_connect_server_port_auto_active">Automático (%1$d)</string>
     <string name="ai_model_price">%1$s de entrada / %2$s de salida por millón de tokens</string>
     <string name="ai_model_speed">~%1$s tokens/s</string>
     <string name="ai_api_key_optional">Opcional. Los modelos gratuitos funcionan sin clave.</string>
@@ -2953,4 +2953,20 @@
     <string name="car_lights_send_now">Enviar colores ahora</string>
     <string name="car_lights_send_now_description">Enviar los colores del tema actual de nuevo</string>
     <string name="linux_audio_legacy_fallback">Metrolist utiliza PipeWire para el audio en Linux. PipeWire no está disponible, por lo que la reproducción se realiza a través de la salida de audio tradicional. Los usuarios de PulseAudio pueden seguir escuchando o cambiar a PipeWire.</string>
+    <string name="mateop_icon_degradado_electrico">Degradado eléctrico</string>
+    <string name="mateop_icon_aurum_oscuro">Aurum oscuro</string>
+    <string name="mateop_icon_plata_esmerilada">Plata esmerilada</string>
+    <string name="mateop_icon_nebulosa_violeta">Nebulosa violeta</string>
+    <string name="mateop_icon_cristal_perla">Cristal perla</string>
+    <string name="mateop_icon_neon_synth">Neón Synth</string>
+    <string name="mateop_icon_aurora_espectral">Aurora espectral</string>
+    <string name="mateop_icon_titanio_cepillado">Titanio cepillado</string>
+    <string name="mateop_icon_neon_minimalista">Neón minimalista</string>
+    <string name="mateop_settings_summary">Icono, letras sincronizadas y fondo del reproductor</string>
+    <string name="mateop_choose_app_icon">Elegir un diseño</string>
+    <string name="mateop_main_player">Letras en el reproductor</string>
+    <string name="mateop_background_group">Fondo del reproductor</string>
+    <string name="mateop_mini_group">Minirreproductor</string>
+    <string name="mateop_reset_group">Restablecer valores predeterminados</string>
+    <string name="settings_number_sp">%1$d sp</string>
 </resources>

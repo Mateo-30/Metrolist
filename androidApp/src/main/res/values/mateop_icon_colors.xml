@@ -1,0 +1,11 @@
+<resources>
+    <color name="mateop_icon_degradado_electrico_edge">#261F60</color>
+    <color name="mateop_icon_aurum_oscuro_edge">#282828</color>
+    <color name="mateop_icon_plata_esmerilada_edge">#AFC1D0</color>
+    <color name="mateop_icon_nebulosa_violeta_edge">#251441</color>
+    <color name="mateop_icon_cristal_perla_edge">#D8EDEA</color>
+    <color name="mateop_icon_neon_synth_edge">#0F1132</color>
+    <color name="mateop_icon_aurora_espectral_edge">#1B6268</color>
+    <color name="mateop_icon_titanio_cepillado_edge">#626264</color>
+    <color name="mateop_icon_neon_minimalista_edge">#0D112A</color>
+</resources>

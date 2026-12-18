@@ -166,8 +166,8 @@ fun SettingsScreen(
         }
 
     fun applyAppIcon(icon: AppIcon) {
-        SharedPreferences.shared.appIcon = icon.name
         IconUtils.setIcon(context, icon)
+        SharedPreferences.shared.appIcon = icon.name
     }
     var showAppIconDialog by remember { mutableStateOf(false) }
     if (showAppIconDialog) {
@@ -334,6 +334,7 @@ fun SettingsScreen(
             add(SettingsPageId.PLAYER_STYLE)
             add(SettingsPageId.PLAYER_ARTWORK)
             add(SettingsPageId.MINI_PLAYER_STYLE)
+            add(SettingsPageId.MATEOP30)
             add(SettingsPageId.LYRICS_SOURCES)
             add(SettingsPageId.LYRICS_AI_TRANSLATION)
             add(SettingsPageId.LYRICS_ROMANIZATION)
