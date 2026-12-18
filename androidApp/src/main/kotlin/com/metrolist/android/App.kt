@@ -48,7 +48,6 @@ import com.metrolist.android.quicksettings.MusicRecognizerTileService
 import com.metrolist.android.recognition.MusicRecognitionService
 import com.metrolist.android.scrobble.LastFmSessionNotification
 import com.metrolist.android.ui.GlobalPlaybackNetworkMonitor
-import com.metrolist.android.update.AppUpdateManager
 import com.metrolist.android.utils.CrashHandler
 import com.metrolist.android.utils.IconUtils
 import com.metrolist.android.utils.SentryManager
@@ -350,7 +349,6 @@ class App :
             BlockedContent.refreshAiSlopBlocklist()
         }
 
-        AppUpdateManager.ensureNotificationChannel(this)
         val nm = NotificationManagerCompat.from(this)
         nm.createNotificationChannel(
             NotificationChannelCompat

@@ -30,11 +30,14 @@ import com.metrolist.shared.generated.resources.mateop_automatic_lyrics
 import com.metrolist.shared.generated.resources.mateop_backdrop_artwork
 import com.metrolist.shared.generated.resources.mateop_backdrop_auto
 import com.metrolist.shared.generated.resources.mateop_backdrop_blur
+import com.metrolist.shared.generated.resources.mateop_backdrop_brightness
 import com.metrolist.shared.generated.resources.mateop_backdrop_darkness
 import com.metrolist.shared.generated.resources.mateop_backdrop_opacity
 import com.metrolist.shared.generated.resources.mateop_backdrop_original
+import com.metrolist.shared.generated.resources.mateop_backdrop_saturation
 import com.metrolist.shared.generated.resources.mateop_backdrop_type
 import com.metrolist.shared.generated.resources.mateop_backdrop_video
+import com.metrolist.shared.generated.resources.mateop_blur_enabled
 import com.metrolist.shared.generated.resources.mateop_brightness
 import com.metrolist.shared.generated.resources.mateop_central_style
 import com.metrolist.shared.generated.resources.mateop_color
@@ -52,6 +55,7 @@ import com.metrolist.shared.generated.resources.mateop_position_bottom
 import com.metrolist.shared.generated.resources.mateop_position_center
 import com.metrolist.shared.generated.resources.mateop_position_top
 import com.metrolist.shared.generated.resources.mateop_vertical_placement
+import com.metrolist.shared.generated.resources.mateop_video_blur
 import com.metrolist.shared.generated.resources.reset
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.LyricsTextSizeRange
@@ -205,6 +209,32 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 choices = backdropChoices,
                 selectedChoiceId = settings.lyricsBackdropMode,
             ) { settings.lyricsBackdropMode = it }
+            switch(
+                id = "lyricsBackdropBlurEnabled",
+                title = stringResource(Res.string.mateop_blur_enabled),
+                checked = settings.lyricsBackdropBlurEnabled,
+            ) { settings.lyricsBackdropBlurEnabled = it }
+            slider(
+                id = "lyricsBackdropVideoBlur",
+                title = stringResource(Res.string.mateop_video_blur),
+                value = settings.lyricsBackdropVideoBlur,
+                range = 0f..100f,
+                steps = 19,
+            ) { settings.lyricsBackdropVideoBlur = it }
+            slider(
+                id = "lyricsBackdropSaturation",
+                title = stringResource(Res.string.mateop_backdrop_saturation),
+                value = settings.lyricsBackdropSaturation,
+                range = 0f..150f,
+                steps = 29,
+            ) { settings.lyricsBackdropSaturation = it }
+            slider(
+                id = "lyricsBackdropBrightness",
+                title = stringResource(Res.string.mateop_backdrop_brightness),
+                value = settings.lyricsBackdropBrightness,
+                range = 0f..150f,
+                steps = 29,
+            ) { settings.lyricsBackdropBrightness = it }
             slider(
                 id = "lyricsBackdropBlur",
                 title = stringResource(Res.string.mateop_backdrop_blur),
@@ -238,6 +268,10 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 settings.instagramLyricsVerticalPosition = settings.defaultValue(settings::instagramLyricsVerticalPosition)
                 settings.instagramLyricsFontWeight = settings.defaultValue(settings::instagramLyricsFontWeight)
                 settings.lyricsBackdropMode = settings.defaultValue(settings::lyricsBackdropMode)
+                settings.lyricsBackdropBlurEnabled = settings.defaultValue(settings::lyricsBackdropBlurEnabled)
+                settings.lyricsBackdropVideoBlur = settings.defaultValue(settings::lyricsBackdropVideoBlur)
+                settings.lyricsBackdropSaturation = settings.defaultValue(settings::lyricsBackdropSaturation)
+                settings.lyricsBackdropBrightness = settings.defaultValue(settings::lyricsBackdropBrightness)
                 settings.lyricsBackdropBlur = settings.defaultValue(settings::lyricsBackdropBlur)
                 settings.lyricsBackdropDarkness = settings.defaultValue(settings::lyricsBackdropDarkness)
                 settings.lyricsBackdropOpacity = settings.defaultValue(settings::lyricsBackdropOpacity)

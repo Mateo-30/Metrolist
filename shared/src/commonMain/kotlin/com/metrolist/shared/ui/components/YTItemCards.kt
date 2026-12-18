@@ -1128,7 +1128,7 @@ fun GridCard(
                 localArtwork = localArtwork,
                 iconSize = 56.dp,
                 cornerRadius = uiEnhanced(ThumbnailCornerRadius, 12.dp),
-                shape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 12.dp)),
+                shape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(12.dp),
                 iconModifier = iconModifier,
                 overlay = artworkOverlay,
                 isPlaylistArtwork = isPlaylistArtwork,
@@ -1290,7 +1290,7 @@ fun Artwork(
     }
 }
 
-private val CarouselArtworkRoundedShape = RoundedCornerShape(CarouselItemCornerRadius)
+private val CarouselArtworkRoundedShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun carouselArtworkShape(item: YTItem): Shape = if (item is ArtistItem) artistArtworkShape(item.id) else CarouselArtworkRoundedShape

@@ -15,10 +15,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -127,9 +125,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -160,7 +156,6 @@ import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.metrolist.android.App
-import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalListenTogetherManager
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalPlayerExpanded
@@ -226,18 +221,12 @@ import com.metrolist.android.ui.screens.settings.ListenTogetherServerScreen
 import com.metrolist.android.ui.screens.settings.ListenTogetherSettingsScreen
 import com.metrolist.android.ui.screens.settings.PlaybackBenchmarkSettingsScreen
 import com.metrolist.android.ui.screens.settings.PlaylistImportScreen
-import com.metrolist.android.ui.screens.settings.ReleaseNotesSheet
 import com.metrolist.android.ui.screens.settings.StatsDetailScreen
 import com.metrolist.android.ui.screens.settings.StatsScreen
 import com.metrolist.android.ui.screens.settings.StorageSettingsScreen
-import com.metrolist.android.ui.screens.settings.UpdateDetailsScreen
-import com.metrolist.android.ui.screens.settings.UpdatesScreen
 import com.metrolist.android.ui.theme.MetrolistTheme
 import com.metrolist.android.ui.utils.appBarScrollBehavior
 import com.metrolist.android.ui.utils.resetHeightOffset
-import com.metrolist.android.update.AppUpdateManager
-import com.metrolist.android.update.AppUpdateState
-import com.metrolist.android.update.GitHubRelease
 import com.metrolist.android.utils.isAndroidAutomotive
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.android.utils.startActivitySafely
@@ -282,17 +271,10 @@ import com.metrolist.shared.generated.resources.offline_mode
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.profile
 import com.metrolist.shared.generated.resources.search
-import com.metrolist.shared.generated.resources.update_pending
-import com.metrolist.shared.generated.resources.updates_action
-import com.metrolist.shared.generated.resources.updates_available_message
-import com.metrolist.shared.generated.resources.updates_available_title
-import com.metrolist.shared.generated.resources.updates_changelog_preview
-import com.metrolist.shared.generated.resources.updates_pending_parenthetical
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
 import com.metrolist.shared.listentogether.parseListenTogetherInvitation
-import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.BuiltinPlaylist
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
@@ -385,14 +367,12 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import coil3.compose.AsyncImage as CoilAsyncImage
 import com.metrolist.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
@@ -424,7 +404,7 @@ fun MetrolistApp(
     val songArtworkColorsEnabled = materialYouEnabled && Settings.shared.dynamicTheme
 
     Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
-    val darkTheme = Settings.shared.getCurrentThemeIsDark()
+    val darkTheme = true
     val pureBlack = Settings.shared.isPureBlackTheme(darkTheme)
 
     val coroutineScope = rememberCoroutineScope()
@@ -507,6 +487,7 @@ fun MetrolistApp(
                     onBufferOverflow = BufferOverflow.DROP_OLDEST,
                 )
             }
+        val createPlaylistRequest = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
         val libraryScrollToTopEvents =
             remember {
                 MutableSharedFlow<Long>(
@@ -581,135 +562,6 @@ fun MetrolistApp(
         var pendingCancelAllDownloads by rememberSaveable { mutableStateOf(false) }
         var continuePlaybackPromptHandled by rememberSaveable { mutableStateOf(false) }
         var showContinuePlaybackPrompt by rememberSaveable { mutableStateOf(false) }
-
-        var updatePrompt by remember { mutableStateOf<GitHubRelease?>(null) }
-        var installedReleaseNotes by remember { mutableStateOf<GitHubRelease?>(null) }
-        val updateScope = rememberCoroutineScope()
-        val appUpdateState by AppUpdateManager.state.collectAsState()
-        val hasPendingUpdate =
-            when (val state = appUpdateState) {
-                is AppUpdateState.Available,
-                is AppUpdateState.Downloading,
-                is AppUpdateState.Downloaded,
-                -> true
-
-                is AppUpdateState.Error -> state.release != null
-
-                else -> false
-            }
-
-        LaunchedEffect(Unit) {
-            if (!App.claimStartupUpdateCheck()) return@LaunchedEffect
-            val previousVersion = Settings.shared.lastRunAppVersion
-            val wasUpdated = previousVersion.isNotBlank() && previousVersion != BuildConfig.VERSION_NAME
-            val available =
-                AppUpdateManager.checkAtStartup(
-                    context = context,
-                    networkEnabled = Settings.shared.checkForUpdates,
-                )
-            if (available == null) {
-                Settings.shared.updatePromptVersion = ""
-                Settings.shared.launchesSinceUpdatePrompt = 0
-            } else if (Settings.shared.autoInstallUpdates && AppUpdateManager.canInstallWithoutPrompt(context)) {
-                updateScope.launch {
-                    AppUpdateManager.autoInstall(
-                        context,
-                        available,
-                        playbackViewModel.playerConnection.playbackActive(),
-                    )
-                }
-            } else if (Settings.shared.updatePromptVersion != available.updateKey) {
-                Settings.shared.updatePromptVersion = available.updateKey
-                Settings.shared.launchesSinceUpdatePrompt = 0
-                updatePrompt = available
-            } else {
-                val launches = Settings.shared.launchesSinceUpdatePrompt + 1
-                if (launches >= 2) {
-                    updatePrompt = available
-                    Settings.shared.launchesSinceUpdatePrompt = 0
-                } else {
-                    Settings.shared.launchesSinceUpdatePrompt = launches
-                }
-            }
-            if (wasUpdated) {
-                installedReleaseNotes =
-                    AppUpdateManager.pendingReleaseForInstalledVersion()
-                        ?: AppUpdateManager.releaseForInstalledVersion()
-            }
-            if (!BuildConfig.UPDATER_ENABLED || !wasUpdated || installedReleaseNotes != null ||
-                AppUpdateManager.releases.value.isNotEmpty()
-            ) {
-                Settings.shared.lastRunAppVersion = BuildConfig.VERSION_NAME
-            }
-        }
-
-        LaunchedEffect(Unit) {
-            // Recreating the activity cancels a pending automatic install; resume it instead of waiting for the next check.
-            val pending =
-                when (val state = AppUpdateManager.state.value) {
-                    is AppUpdateState.Downloading -> state.release
-                    is AppUpdateState.Downloaded -> state.release
-                    else -> null
-                }
-            if (pending != null && AppUpdateManager.isBackgroundUpdate(pending)) {
-                updateScope.launch {
-                    AppUpdateManager.autoInstall(context, pending, playbackViewModel.playerConnection.playbackActive())
-                }
-            }
-            // Hourly keeps nightly users current while staying far below GitHub's unauthenticated rate limit.
-            while (true) {
-                delay(1.hours)
-                if (!Settings.shared.checkForUpdates) continue
-                AppUpdateManager.checkAtStartup(context, networkEnabled = true)?.let { release ->
-                    updateScope.launch {
-                        AppUpdateManager.autoInstall(
-                            context,
-                            release,
-                            playbackViewModel.playerConnection.playbackActive(),
-                        )
-                    }
-                }
-            }
-        }
-
-        PopupContent(updatePrompt) { release ->
-            AlertDialog(
-                onDismissRequest = { updatePrompt = null },
-                title = { Text(stringResource(Res.string.updates_available_title, release.version)) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(Res.string.updates_available_message))
-                        Text(
-                            text = stringResource(Res.string.updates_changelog_preview),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = release.changelogSnippet(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 7,
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            updatePrompt = null
-                            navigator.navigate(Screen.UpdateDetails)
-                            updateScope.launch { AppUpdateManager.download(context, release) }
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.updates_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { updatePrompt = null }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.action_not_now))
-                    }
-                },
-            )
-        }
 
         val playerConnection = playbackViewModel.playerConnection
         val playbackController = remember(playerConnection) { AndroidPlaybackController(playerConnection, coroutineScope) }
@@ -823,9 +675,7 @@ fun MetrolistApp(
         val navigationSuiteType = adaptiveLayout.navigationSuiteType
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
-        val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
-                navigationSuiteType.isNavigationBar
+        val useFloatingNavBar = false
         val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
         val shouldHideMiniPlayerForIme = adaptiveLayout.heightBreakpoint == AdaptiveHeightBreakpoint.COMPACT && isImeVisible
         val shouldShowMiniPlayer = hasMedia
@@ -880,8 +730,8 @@ fun MetrolistApp(
                 label = "navigationVisibility",
             )
         val hasBottomNavigation = navigationSuiteType.isNavigationBar
-        val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopMiniPlayer
-        val isModernMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopMiniPlayer
+        val isExpressiveMiniPlayer = false
+        val isModernMiniPlayer = !useDesktopMiniPlayer
         val miniPlayerBottomSpacing =
             when {
                 isExpressiveMiniPlayer -> ModernMiniPlayerBottomSpacing
@@ -987,28 +837,21 @@ fun MetrolistApp(
                 val accountName = authManager.accountName
                 val accountThumbnail = authManager.accountThumbnail
                 var showAccountMenu by remember { mutableStateOf(false) }
-                val updatePending = stringResource(Res.string.update_pending)
                 Box {
                     IconButton(
                         onClick = { showAccountMenu = true },
                         modifier =
-                            (
-                                if (hasPendingUpdate) {
-                                    buttonModifier.semantics { stateDescription = updatePending }
-                                } else {
-                                    buttonModifier
-                                }
-                            ).tvFocusHighlight(
-                                CircleShape,
-                                scale = 1.08f,
-                                bringIntoView = false,
-                            ).navigationPopupSource(),
+                            buttonModifier
+                                .tvFocusHighlight(
+                                    CircleShape,
+                                    scale = 1.08f,
+                                    bringIntoView = false,
+                                ).navigationPopupSource(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         TopBarProfileAvatar(
                             accountName = accountName,
                             accountThumbnail = accountThumbnail,
-                            hasPendingUpdate = hasPendingUpdate,
                         )
                     }
                     if (showAccountMenu) {
@@ -1243,13 +1086,6 @@ fun MetrolistApp(
                                 navigator.navigate(Screen.ListenTogether)
                             }
 
-                            is IncomingDestination.Updates -> {
-                                destination.installError?.let { error ->
-                                    AppUpdateManager.restoreInstallFailure(error, destination.attemptToken)
-                                }
-                                navigator.navigate(Screen.UpdateDetails)
-                            }
-
                             IncomingDestination.Settings -> {
                                 navigator.navigate(Screen.Settings)
                             }
@@ -1415,6 +1251,10 @@ fun MetrolistApp(
                                 navigationVisible = shouldShowNavigationBar,
                                 containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
+                                onCreatePlaylist = {
+                                    navigator.navigateToRoot(Screen.Library)
+                                    createPlaylistRequest.value = true
+                                },
                                 floatingNavigation = useFloatingNavBar,
                                 onFloatingNavigationOccupiedHeightChanged = {
                                     floatingNavBarHeight = it
@@ -1495,7 +1335,7 @@ fun MetrolistApp(
                                                 exit = if (navigationMotion.enabled) fadeOut(topBarEffectsSpec) else ExitTransition.None,
                                             ) {
                                                 val topBarTitle: @Composable () -> Unit = {
-                                                    AppTitleWithUpdateWarning(
+                                                    AppSectionTitle(
                                                         title =
                                                             when (displayedTopBarRoute) {
                                                                 Screen.Home -> {
@@ -1514,11 +1354,6 @@ fun MetrolistApp(
                                                                     ""
                                                                 }
                                                             },
-                                                        // Offline the update cannot be fetched anyway, and the account badge still shows it.
-                                                        showWarning =
-                                                            hasPendingUpdate &&
-                                                                displayedTopBarRoute == Screen.Home &&
-                                                                playbackNetworkState.connected,
                                                     )
                                                 }
                                                 val topBarSubtitle: @Composable () -> Unit = {
@@ -1705,6 +1540,7 @@ fun MetrolistApp(
                                                             floatingActionsBottomInset,
                                                             homeScrollToTopEvents,
                                                             libraryScrollToTopEvents,
+                                                            createPlaylistRequest,
                                                             libraryViewModel,
                                                         ) {
                                                             getEntryProvider(
@@ -1720,6 +1556,7 @@ fun MetrolistApp(
                                                                 floatingActionsBottomInset,
                                                                 homeScrollToTopEvents,
                                                                 libraryScrollToTopEvents,
+                                                                createPlaylistRequest,
                                                                 libraryViewModel,
                                                                 onSearchResultsVisible = { searchResultsVisible = it },
                                                             )
@@ -1823,16 +1660,6 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                }
-
-                                                installedReleaseNotes?.let { release ->
-                                                    ReleaseNotesSheet(
-                                                        release = release,
-                                                        onDismiss = {
-                                                            installedReleaseNotes = null
-                                                            AppUpdateManager.clearPendingRelease()
-                                                        },
-                                                    )
                                                 }
                                             }
                                         }
@@ -2140,7 +1967,6 @@ private fun ListenTogetherPlaybackRequestHandler(playerConnection: PlayerConnect
 private fun TopBarProfileAvatar(
     accountName: String,
     accountThumbnail: String,
-    hasPendingUpdate: Boolean,
 ) {
     Box(modifier = Modifier.size(30.dp)) {
         Box(
@@ -2193,78 +2019,17 @@ private fun TopBarProfileAvatar(
                 )
             }
         }
-        if (hasPendingUpdate) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(14.dp)
-                        .align(Alignment.TopEnd)
-                        .background(MaterialTheme.colorScheme.error, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "!",
-                    color = MaterialTheme.colorScheme.onError,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
     }
 }
 
 @Composable
-private fun AppTitleWithUpdateWarning(
-    title: String,
-    showWarning: Boolean,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-        )
-        if (showWarning) {
-            Text(
-                text = stringResource(Res.string.updates_pending_parenthetical),
-                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-private fun GitHubRelease.changelogSnippet(): String {
-    val lines =
-        body
-            .orEmpty()
-            .lineSequence()
-            .map(String::trim)
-            .filter(String::isNotEmpty)
-            .toList()
-    val versionHeading =
-        lines.indexOfFirst { line ->
-            line.trimStart('#', ' ').startsWith("Version $version", ignoreCase = true)
-        }
-    val firstChangesHeading =
-        lines.indexOfFirst { line ->
-            line.startsWith('#') && !line.contains("maintenance mode", ignoreCase = true)
-        }
-    val startIndex =
-        when {
-            versionHeading >= 0 -> versionHeading + 1
-            firstChangesHeading >= 0 -> firstChangesHeading
-            else -> 0
-        }
-    return lines
-        .subList(startIndex, lines.size)
-        .take(15)
-        .joinToString("\n")
+private fun AppSectionTitle(title: String) {
+    Text(
+        text = title,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.titleLargeEmphasized,
+    )
 }
 
 val navTabMetadata: Map<String, Any> = mapOf("nav_tab" to true)
@@ -2287,11 +2052,6 @@ sealed class IncomingDestination {
     ) : IncomingDestination()
 
     object ListenTogetherRoom : IncomingDestination()
-
-    data class Updates(
-        val installError: String? = null,
-        val attemptToken: String? = null,
-    ) : IncomingDestination()
 
     object Settings : IncomingDestination()
 
@@ -2398,13 +2158,6 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
 
         MainActivity.ACTION_LISTEN_TOGETHER -> {
             IncomingDestination.ListenTogetherRoom
-        }
-
-        MainActivity.ACTION_UPDATES -> {
-            IncomingDestination.Updates(
-                installError = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR),
-                attemptToken = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ATTEMPT),
-            )
         }
 
         MainActivity.ACTION_LOGIN -> {
@@ -2540,6 +2293,7 @@ fun getEntryProvider(
     floatingActionsBottomInset: State<Dp>,
     homeScrollToTopEvents: SharedFlow<Long>,
     libraryScrollToTopEvents: SharedFlow<Long>,
+    createPlaylistRequest: kotlinx.coroutines.flow.MutableStateFlow<Boolean>,
     libraryViewModel: LibraryViewModel,
     onSearchResultsVisible: (Boolean) -> Unit = {},
 ): (NavKey) -> NavEntry<NavKey> =
@@ -2615,6 +2369,7 @@ fun getEntryProvider(
                 viewModel = libraryViewModel,
                 floatingActionsBottomInset = floatingActionsBottomInset,
                 scrollToTopEvents = libraryScrollToTopEvents,
+                createPlaylistRequest = createPlaylistRequest,
                 onNavigateToAlbum = { albumId -> navigator.navigate(Screen.Album(albumId)) },
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },
@@ -2797,17 +2552,6 @@ fun getEntryProvider(
                 onNavigateBack = { navigator.goBack() },
                 onDevtoolsUnlocked = { navigator.navigate(Screen.Devtools) },
             )
-        }
-
-        entry<Screen.Updates>(metadata = navTabMetadata) {
-            UpdatesScreen(
-                onNavigateBack = { navigator.goBack() },
-                onOpenDetails = { navigator.navigate(Screen.UpdateDetails) },
-            )
-        }
-
-        entry<Screen.UpdateDetails>(metadata = navTabMetadata) {
-            UpdateDetailsScreen(onNavigateBack = { navigator.goBack() })
         }
 
         entry<Screen.LastFm>(metadata = navTabMetadata) {

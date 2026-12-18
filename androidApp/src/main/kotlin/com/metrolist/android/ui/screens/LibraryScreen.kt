@@ -196,6 +196,7 @@ fun LibraryScreen(
     onNavigateToPlaylistImport: () -> Unit = {},
     floatingActionsBottomInset: State<Dp>,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
+    createPlaylistRequest: kotlinx.coroutines.flow.MutableStateFlow<Boolean>? = null,
     viewModel: LibraryViewModel = koinViewModel(),
 ) {
     val shareAlbumText = stringResource(Res.string.share_album)
@@ -290,6 +291,16 @@ fun LibraryScreen(
     val hiddenItemVersion by HiddenLibraryItems.version.collectAsStateWithLifecycle()
     var menuItem by remember { mutableStateOf<Pair<HiddenLibraryItem, YTItem?>?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(createPlaylistRequest, rootActive) {
+        if (rootActive) {
+            createPlaylistRequest?.collect { requested ->
+                if (requested) {
+                    createPlaylistRequest.value = false
+                    showCreateDialog = true
+                }
+            }
+        }
+    }
     val createName = remember { TextFieldState() }
     var remoteCreationAvailable by remember { mutableStateOf(false) }
     var createLocally by remember { mutableStateOf(true) }

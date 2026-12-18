@@ -49,7 +49,6 @@ import com.metrolist.shared.constants.AudioTrackPlaybackParamsKey
 import com.metrolist.shared.constants.AutoBackupEnabledKey
 import com.metrolist.shared.constants.AutoBackupFrequencyKey
 import com.metrolist.shared.constants.AutoBackupLastSuccessEpochKey
-import com.metrolist.shared.constants.AutoInstallUpdatesKey
 import com.metrolist.shared.constants.AutoPureBlackKey
 import com.metrolist.shared.constants.BlockAiSlopArtistsKey
 import com.metrolist.shared.constants.BlockedArtistsUndoHintShownKey
@@ -242,7 +241,6 @@ import com.metrolist.shared.constants.TealPdsUrlKey
 import com.metrolist.shared.constants.TealUseNowPlayingKey
 import com.metrolist.shared.constants.TempoPitchPresetsJsonKey
 import com.metrolist.shared.constants.TokenLoginWarningDismissedKey
-import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.constants.UseLegacyShuffleKey
 import com.metrolist.shared.constants.VarispeedKey
 import com.metrolist.shared.constants.VideoViewerVisibleKey
@@ -572,6 +570,10 @@ class Settings(
     var instagramLyricsVerticalPosition by preference("CENTER")
     var instagramLyricsAnimations by preference(true)
     var lyricsBackdropMode by preference("AUTO")
+    var lyricsBackdropBlurEnabled by preference(true)
+    var lyricsBackdropVideoBlur by preference(35f)
+    var lyricsBackdropSaturation by preference(100f)
+    var lyricsBackdropBrightness by preference(100f)
     var lyricsBackdropBlur by preference(35f)
     var lyricsBackdropDarkness by preference(45f)
     var lyricsBackdropOpacity by preference(100f)
@@ -714,19 +716,13 @@ class Settings(
     var updateChannel by preference("")
 
     /** Android only: name of the update install method (SYSTEM, ROOT or SHIZUKU). */
-    var updateInstallMethod by preference(UpdateInstallMethodKey, "SYSTEM")
-    var autoInstallUpdates by preference(AutoInstallUpdatesKey, false)
     var installedNightlyDigest by preference("")
     var lastUpdateCheckTimestamp by preference(0L)
     var lastUpdateCheckAttemptTimestamp by preference(0L)
     var lastRunAppVersion by preference("")
-    var cachedAvailableUpdateJson by preference("")
     var cachedUpdateReleasesJson by preference("")
     var updateCacheSource by preference("")
-    var updatePromptVersion by preference("")
-    var launchesSinceUpdatePrompt by preference(0)
     var lastNotifiedUpdateVersion by preference("")
-    var pendingUpdateReleaseJson by preference("")
     var enableLogging by preference(false)
     var sentryEnabled by preference(SentryEnabledKey, false)
     var blockScreenshots by preference(false)
@@ -1537,9 +1533,7 @@ class Settings(
                     "deviceConnectDeviceId",
                     "deviceConnectLastUsedDeviceId",
                     "listenTogetherAutoJoinPairedRoom",
-                    "cachedAvailableUpdateJson",
                     "cachedUpdateReleasesJson",
-                    "pendingUpdateReleaseJson",
                     "installedNightlyDigest",
                     "lastUpdateCheckTime",
                     DevtoolsUnlockedKey,

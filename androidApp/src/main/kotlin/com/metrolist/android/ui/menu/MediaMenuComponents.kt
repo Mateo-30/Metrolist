@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.shared.ui.components.ModalSheetState
@@ -41,6 +43,7 @@ internal fun MediaMenuBottomSheet(
         return
     }
     if (!expanded) return
+    val sheetHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).coerceAtLeast(1f).dp
     val bottomPadding = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
     AdaptiveModalBottomSheet(
@@ -49,13 +52,14 @@ internal fun MediaMenuBottomSheet(
         shape = ComponentShapes.BottomSheetShape,
     ) {
         if (!scrollContent) {
-            content()
+            Column(Modifier.fillMaxWidth().heightIn(max = sheetHeight), content = content)
             return@AdaptiveModalBottomSheet
         }
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(max = sheetHeight)
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = bottomPadding),
             content = content,

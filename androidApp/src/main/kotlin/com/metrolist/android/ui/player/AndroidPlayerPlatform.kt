@@ -73,6 +73,7 @@ import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
 import com.metrolist.shared.ui.menu.listenTogetherMenuAction
+import com.metrolist.shared.ui.player.LocalPlayerBackdropTreatment
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.viewmodels.LyricsUiState
@@ -235,7 +236,7 @@ class AndroidPlayerPlatform(
             modifier = modifier,
             cornerRadius = cornerRadius,
             fillContainer = fillContainer,
-            cropVideoToFill = false,
+            cropVideoToFill = LocalPlayerBackdropTreatment.current != null,
             showControls = showControls,
             showPlaceholder = showPlaceholder,
             onFullscreenClick = onFullscreenClick,

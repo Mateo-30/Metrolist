@@ -5991,4 +5991,9 @@
     <string name="mateop_color_accent">Theme accent</string>
     <string name="mateop_customized_by">Personalizado por mateop30</string>
     <string name="mateop_legal">Open-source credits and licenses</string>
+    <string name="create_tab">Create</string>
+    <string name="mateop_blur_enabled">Background blur</string>
+    <string name="mateop_video_blur">Video blur intensity</string>
+    <string name="mateop_backdrop_saturation">Background saturation</string>
+    <string name="mateop_backdrop_brightness">Background brightness</string>
 </resources>

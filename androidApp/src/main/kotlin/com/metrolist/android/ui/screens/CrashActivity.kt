@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -57,9 +56,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,10 +81,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
-import com.metrolist.android.ui.screens.settings.UpdateDetailsScreen
-import com.metrolist.android.update.AppUpdateManager
-import com.metrolist.android.update.AppUpdateState
-import com.metrolist.android.update.GitHubRelease
 import com.metrolist.android.utils.CrashHandler
 import com.metrolist.android.utils.CrashLogUploader
 import com.metrolist.android.utils.CrashPaste
@@ -106,15 +99,6 @@ import com.metrolist.shared.generated.resources.crash_retry
 import com.metrolist.shared.generated.resources.crash_share_logs
 import com.metrolist.shared.generated.resources.crash_share_title
 import com.metrolist.shared.generated.resources.crash_title
-import com.metrolist.shared.generated.resources.crash_updates_action
-import com.metrolist.shared.generated.resources.crash_updates_check
-import com.metrolist.shared.generated.resources.crash_updates_checking
-import com.metrolist.shared.generated.resources.crash_updates_error
-import com.metrolist.shared.generated.resources.crash_updates_install
-import com.metrolist.shared.generated.resources.crash_updates_no_updates
-import com.metrolist.shared.generated.resources.crash_updates_prompt_later
-import com.metrolist.shared.generated.resources.crash_updates_prompt_text
-import com.metrolist.shared.generated.resources.crash_updates_prompt_title
 import com.metrolist.shared.generated.resources.crash_upload
 import com.metrolist.shared.generated.resources.crash_upload_disclosure
 import com.metrolist.shared.generated.resources.crash_upload_failed
@@ -140,13 +124,6 @@ import java.util.Date
 import java.util.Locale
 
 class CrashActivity : ComponentActivity() {
-    companion object {
-        const val ACTION_UPDATES = "com.metrolist.music.crash.UPDATES"
-    }
-
-    private val incomingUpdateActionState = mutableStateOf(false)
-    private val incomingInstallErrorState = mutableStateOf<Pair<String, String?>?>(null)
-
     private val crashLog by lazy {
         CrashHandler
             .store(this)
@@ -161,7 +138,6 @@ class CrashActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleIncomingUpdateIntent(intent)
         intent.getStringExtra(CrashHandler.EXTRA_CRASH_ID)?.let { CrashHandler.store(this).acknowledge(it) }
         val failedProcess = intent.getIntExtra(CrashHandler.EXTRA_FAILED_PROCESS, 0)
         intent.removeExtra(CrashHandler.EXTRA_FAILED_PROCESS)
@@ -199,67 +175,14 @@ class CrashActivity : ComponentActivity() {
                         (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION),
                 ) {
                     var showLogs by remember {
-                        mutableStateOf(intent.action == CrashHandler.ACTION_LOGS && !incomingUpdateActionState.value)
-                    }
-                    var showUpdate by remember {
-                        mutableStateOf(incomingUpdateActionState.value || incomingInstallErrorState.value != null)
+                        mutableStateOf(intent.action == CrashHandler.ACTION_LOGS)
                     }
                     val clipboard = LocalClipboard.current
                     val scope = rememberCoroutineScope()
-                    var updatePrompt by remember { mutableStateOf<GitHubRelease?>(null) }
-                    val incomingUpdateAction = incomingUpdateActionState.value
-                    val incomingInstallError = incomingInstallErrorState.value
-                    LaunchedEffect(incomingUpdateAction, incomingInstallError) {
-                        if (incomingUpdateAction) {
-                            updatePrompt = null
-                            showLogs = false
-                            showUpdate = true
-                            incomingUpdateActionState.value = false
-                        }
-                        incomingInstallError?.let { (error, attemptToken) ->
-                            AppUpdateManager.restoreInstallFailure(error, attemptToken)
-                            updatePrompt = null
-                            showLogs = false
-                            showUpdate = true
-                            incomingInstallErrorState.value = null
-                        }
-                    }
-                    LaunchedEffect(Unit) {
-                        val available =
-                            AppUpdateManager.check(
-                                this@CrashActivity,
-                                crashRecovery = true,
-                                preserveInstallError = true,
-                            )
-                        if (AppUpdateManager.state.value !is AppUpdateState.Error && !showUpdate) {
-                            updatePrompt = available
-                        }
-                    }
-                    updatePrompt?.let { release ->
-                        AlertDialog(
-                            onDismissRequest = { updatePrompt = null },
-                            title = { Text(stringResource(Res.string.crash_updates_prompt_title)) },
-                            text = { Text(stringResource(Res.string.crash_updates_prompt_text, release.version)) },
-                            confirmButton = {
-                                TextButton(onClick = {
-                                    updatePrompt = null
-                                    showUpdate = true
-                                    scope.launch { AppUpdateManager.download(this@CrashActivity, release, crashRecovery = true) }
-                                }) { Text(stringResource(Res.string.crash_updates_install)) }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { updatePrompt = null }) {
-                                    Text(stringResource(Res.string.crash_updates_prompt_later))
-                                }
-                            },
-                        )
-                    }
                     if (showLogs) {
                         CrashLogsScreen(CrashHandler.store(this), onClose = {
                             if (intent.action == CrashHandler.ACTION_LOGS) finish() else showLogs = false
                         }, onShare = ::shareCrashLog)
-                    } else if (showUpdate) {
-                        UpdateDetailsScreen(onNavigateBack = { showUpdate = false }, crashRecovery = true)
                     } else {
                         CrashScreen(
                             crashLog = crashLog,
@@ -276,7 +199,6 @@ class CrashActivity : ComponentActivity() {
                             },
                             onCopy = { scope.launch { clipboard.setText(crashLog) } },
                             onLogs = { showLogs = true },
-                            onUpdate = { showUpdate = true },
                             onRetryUpload = crashViewModel::upload,
                             onShare = { paste ->
                                 shareCrashLog(
@@ -298,21 +220,6 @@ class CrashActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIncomingUpdateIntent(intent)
-    }
-
-    private fun handleIncomingUpdateIntent(intent: Intent?) {
-        if (intent == null) return
-        if (intent.action == ACTION_UPDATES) {
-            incomingUpdateActionState.value = true
-        }
-        val error = intent.getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR)
-        if (!error.isNullOrBlank()) {
-            val attempt = intent.getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ATTEMPT)
-            incomingInstallErrorState.value = error to attempt
-            intent.removeExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR)
-            intent.removeExtra(MainActivity.EXTRA_UPDATE_INSTALL_ATTEMPT)
-        }
     }
 
     private fun shareCrashLog(crashLog: String) {
@@ -361,7 +268,6 @@ private fun CrashScreen(
     onRestart: () -> Unit,
     onCopy: () -> Unit,
     onLogs: () -> Unit,
-    onUpdate: () -> Unit,
     onRetryUpload: () -> Unit,
     onShare: (CrashPaste?) -> Unit,
 ) {
@@ -471,7 +377,6 @@ private fun CrashScreen(
                     )
                 }
             }
-            CrashUpdateButton(onUpdate)
             CrashUploadStatus(
                 state = uploadState,
                 onRetry = onRetryUpload,
@@ -626,28 +531,5 @@ private class CrashViewModel(
             @Suppress("UNCHECKED_CAST")
             return CrashViewModel(crashLog) as T
         }
-    }
-}
-
-@Composable
-private fun CrashUpdateButton(onUpdate: () -> Unit) {
-    val state by AppUpdateManager.state.collectAsState()
-    val release =
-        when (val value = state) {
-            is AppUpdateState.Available -> value.release
-            is AppUpdateState.Downloading -> value.release
-            is AppUpdateState.Downloaded -> value.release
-            else -> null
-        }
-    TextButton(onClick = onUpdate, shapes = ButtonDefaults.shapes()) {
-        Text(
-            when {
-                release != null -> "${stringResource(Res.string.crash_updates_action)} ·\u00a0${release.version}"
-                state is AppUpdateState.Checking -> stringResource(Res.string.crash_updates_checking)
-                state is AppUpdateState.Error -> stringResource(Res.string.crash_updates_error)
-                state is AppUpdateState.UpToDate -> stringResource(Res.string.crash_updates_no_updates)
-                else -> stringResource(Res.string.crash_updates_check)
-            },
-        )
     }
 }

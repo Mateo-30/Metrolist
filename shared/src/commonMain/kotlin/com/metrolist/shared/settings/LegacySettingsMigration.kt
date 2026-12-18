@@ -292,7 +292,6 @@ private val intKeys =
         "maxImageCacheSize",
         "lastFmMinDuration",
         "lastFmMaxDelay",
-        "launchesSinceUpdatePrompt",
     )
 
 private val longKeys =

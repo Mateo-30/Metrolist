@@ -52,6 +52,7 @@ import com.metrolist.android.playback.buildVideoDataSourceFactory
 import com.metrolist.android.playback.buildVideoMediaSource
 import com.metrolist.android.playback.createArtworkVideoLoadControl
 import com.metrolist.android.ui.player.CanvasCache
+import com.metrolist.android.ui.player.applyBackdropTreatment
 import com.metrolist.android.ui.player.canvasCacheIdentity
 import com.metrolist.android.ui.player.prepareCanvasClips
 import com.metrolist.shared.api.artwork.CanvasPlaybackWatchdog
@@ -63,6 +64,7 @@ import com.metrolist.shared.playback.ffmpeg.SabrInputStream
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.YouTubeCanvasMode
 import com.metrolist.shared.state.GlobalYouTube
+import com.metrolist.shared.ui.player.LocalPlayerBackdropTreatment
 import com.metrolist.shared.youtube.logging.YtLogger
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import kotlinx.coroutines.CancellationException
@@ -243,6 +245,7 @@ fun AnimatedCoverVideo(
         }
     }
     LaunchedEffect(session, playing) { session.setPlaying(active && playing) }
+    val backdropTreatment = LocalPlayerBackdropTreatment.current
     key(session) {
         AndroidView(
             factory = { viewContext ->
@@ -304,7 +307,10 @@ fun AnimatedCoverVideo(
                     )
                 }
             },
-            update = { it.setAspectRatio(videoAspectRatio) },
+            update = {
+                it.setAspectRatio(videoAspectRatio)
+                it.getChildAt(0)?.applyBackdropTreatment(backdropTreatment)
+            },
             modifier = modifier.clipToBounds().graphicsLayer { alpha = if (hasRenderedFrame) 1f else 0f },
         )
     }

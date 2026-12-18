@@ -58,6 +58,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.enter_fullscreen
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.player.LocalPlayerBackdropTreatment
 import com.metrolist.shared.ui.player.LocalPlayerPositionActive
 import org.jetbrains.compose.resources.stringResource
 import timber.log.Timber
@@ -77,6 +78,7 @@ fun MusicVideoSurface(
     onFullscreenClick: (() -> Unit)? = null,
     onPlayerError: ((PlaybackException) -> Unit)? = null,
 ) {
+    val backdropTreatment = LocalPlayerBackdropTreatment.current
     var hasFrame by remember(player) {
         mutableStateOf(false)
     }
@@ -262,6 +264,7 @@ fun MusicVideoSurface(
                     }
             },
             update = { view ->
+                view.videoSurfaceView?.applyBackdropTreatment(backdropTreatment)
                 view.keepScreenOn = keepScreenOn
                 if (view.resizeMode != targetResizeMode) {
                     view.resizeMode = targetResizeMode

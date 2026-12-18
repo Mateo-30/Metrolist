@@ -787,40 +787,32 @@ private fun HomeCarouselShelf(
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean = false,
 ) {
-    val imageSize = CarouselItemSize
-    val state = rememberCarouselState { shelf.items.size }
-    DesktopHorizontalScrollControls(state) {
-        // Material 3 1.13 defaults to one item per fling; keep capped momentum with snapping.
-        val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(state))
-        HorizontalMultiBrowseCarousel(
-            state = state,
-            flingBehavior = carouselFling,
-            preferredItemWidth = imageSize,
-            itemSpacing = CarouselItemSpacing,
-            contentPadding = PaddingValues(0.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isWide) 24.dp else 16.dp)
-                    .clip(RoundedCornerShape(CarouselItemCornerRadius))
-                    .carouselScroll(state, carouselFling),
-        ) { index ->
-            val item = shelf.items[index]
+    val imageSize = if (isWide) 172.dp else 154.dp
+    val mediaItems = remember(shelf.items) { shelf.items.distinctBy(::canonicalHomeItemId) }
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = if (isWide) 24.dp else 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(
+            items = mediaItems,
+            key = { _, item -> canonicalHomeItemId(item) },
+            contentType = { _, item -> item::class },
+        ) { _, item ->
             CarouselItem(
-                item,
-                imageSize,
-                imageSize,
-                isWide,
-                isItemEnabled,
-                onItemClick,
-                onItemLongClick,
-                onArtistClick,
-                onAlbumClick,
-                onPlayAlbum,
-                currentSongId,
-                isPlaying,
-                carouselItemDrawInfo,
-                Modifier.maskClip(carouselArtworkShape(item)),
+                item = item,
+                itemWidth = imageSize,
+                imageSize = imageSize,
+                isWide = isWide,
+                isItemEnabled = isItemEnabled,
+                onItemClick = onItemClick,
+                onItemLongClick = onItemLongClick,
+                onArtistClick = onArtistClick,
+                onAlbumClick = onAlbumClick,
+                onPlayAlbum = onPlayAlbum,
+                currentSongId = currentSongId,
+                isPlaying = isPlaying,
+                artworkModifier = Modifier.clip(carouselArtworkShape(item)),
             )
         }
     }

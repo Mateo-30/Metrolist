@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -34,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -60,8 +64,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,6 +105,7 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
@@ -107,7 +114,6 @@ import com.metrolist.shared.ui.screens.HomeShelf
 import com.metrolist.shared.ui.screens.homeContentText
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
-import com.metrolist.shared.ui.wrapped.WrappedHomeCard
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -298,6 +304,13 @@ fun HomeScreen(
     val onShowSurpriseMenu: () -> Unit = remember { { showSpeedDialSurpriseMenu = true } }
     val currentSongId = remember(currentSong) { derivedStateOf { currentSong.value?.id } }
 
+    val shortcuts =
+        remember(uiState.speedDialItems) {
+            uiState.speedDialItems
+                .distinctBy { it.id }
+                .take(8)
+                .chunked(2)
+        }
     val homeContent: @Composable () -> Unit = {
         val layoutTrackModifier =
             if (startupPresentation != null && !startupPresentation.homeLaidOut) {
@@ -397,11 +410,41 @@ fun HomeScreen(
                                 modifier = Modifier.padding(top = 1.dp),
                             )
                         }
-                        item(key = "wrapped_card") {
-                            WrappedHomeCard(
-                                onClick = onNavigateToWrapped,
-                                onDismissed = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
-                            )
+                        items(
+                            count = shortcuts.size,
+                            key = { row -> "quick_access_" + shortcuts[row].joinToString("/") { it.id } },
+                            contentType = { "quick_access" },
+                        ) { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                shortcuts[row].forEach { shortcut ->
+                                    Surface(
+                                        onClick = { onSpeedDialItemClick(shortcut) },
+                                        modifier = Modifier.weight(1f),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = RoundedCornerShape(9.dp),
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            AsyncImage(
+                                                url = shortcut.thumbnail,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(54.dp),
+                                                contentScale = ContentScale.Crop,
+                                            )
+                                            Text(
+                                                text = shortcut.title,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(horizontal = 10.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                if (shortcuts[row].size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }

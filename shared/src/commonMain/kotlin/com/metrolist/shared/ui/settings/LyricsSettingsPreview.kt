@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +60,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.components.withPlaybackAnimationFrame
+import com.metrolist.shared.ui.player.rememberBackdropColorFilter
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -222,11 +224,30 @@ fun LyricsSettingsPreview(
                         val previewBackdrop = Settings.shared.lyricsBackdropMode != "ORIGINAL" && artworkUrl != null
                         Box(Modifier.fillMaxSize()) {
                             if (previewBackdrop) {
-                                val blurRadius = with(LocalDensity.current) { (Settings.shared.lyricsBackdropBlur * 1.8f).dp.toPx() }
+                                val blurRadius =
+                                    with(LocalDensity.current) {
+                                        if (Settings.shared.lyricsBackdropBlurEnabled) {
+                                            (
+                                                Settings.shared.lyricsBackdropBlur *
+                                                    1.8f
+                                            ).dp.toPx()
+                                        } else {
+                                            0f
+                                        }
+                                    }
                                 Box(Modifier.fillMaxSize().background(Color.Black))
+                                val backdropColorFilter =
+                                    rememberBackdropColorFilter(
+                                        Settings.shared.lyricsBackdropSaturation / 100f,
+                                        Settings.shared.lyricsBackdropBrightness / 100f,
+                                    )
                                 BlurredArtworkBackground(
                                     url = artworkUrl,
-                                    modifier = Modifier.fillMaxSize().alpha(Settings.shared.lyricsBackdropOpacity / 100f),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .alpha(Settings.shared.lyricsBackdropOpacity / 100f)
+                                            .graphicsLayer { colorFilter = backdropColorFilter },
                                     blurRadiusPx = blurRadius,
                                     scrimAlpha = Settings.shared.lyricsBackdropDarkness / 100f,
                                 )

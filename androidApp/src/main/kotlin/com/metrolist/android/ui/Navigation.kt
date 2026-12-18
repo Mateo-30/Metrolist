@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.create_tab
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.listen_together
@@ -115,6 +116,7 @@ fun MetrolistNavigationScaffold(
     navigationVisible: Boolean,
     containerColor: Color,
     onSearchLongClick: () -> Unit,
+    onCreatePlaylist: () -> Unit,
     modifier: Modifier = Modifier,
     floatingNavigation: Boolean = false,
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
@@ -130,6 +132,8 @@ fun MetrolistNavigationScaffold(
     val screens =
         if (useDesktopUi) {
             (visibleSidebarScreens(Settings.shared.sidebarNavItems) + Screen.Search + Screen.Settings).distinct()
+        } else if (!isTv && navigationSuiteType.isNavigationBar) {
+            listOf(Screen.Home, Screen.Search, Screen.Library, Screen.PlaylistImport)
         } else if (useFloatingNavigation) {
             floatingNavigationItems()
         } else {
@@ -141,8 +145,23 @@ fun MetrolistNavigationScaffold(
             .takeIf { it in screens } ?: screens.first()
     val items =
         screens.mapNotNull { screen ->
-            val label = screen.labelRes?.let { stringResource(it) } ?: return@mapNotNull null
-            val icon = screen.icon ?: screen.iconFilled ?: return@mapNotNull null
+            val label =
+                if (screen ==
+                    Screen.PlaylistImport
+                ) {
+                    stringResource(Res.string.create_tab)
+                } else {
+                    screen.labelRes?.let { stringResource(it) }
+                        ?: return@mapNotNull null
+                }
+            val icon =
+                if (screen ==
+                    Screen.PlaylistImport
+                ) {
+                    MetrolistIcons.Default.Add
+                } else {
+                    screen.icon ?: screen.iconFilled ?: return@mapNotNull null
+                }
             AdaptiveNavigationItem(
                 key = screen,
                 label = label,
@@ -191,7 +210,9 @@ fun MetrolistNavigationScaffold(
         items = items,
         selectedKey = selectedScreen,
         onSelect = { screen ->
-            if (screen == Screen.Search && suppressSearchClick) {
+            if (screen == Screen.PlaylistImport) {
+                onCreatePlaylist()
+            } else if (screen == Screen.Search && suppressSearchClick) {
                 suppressSearchClick = false
             } else {
                 hapticManager.perform(HapticEvent.PRESS)

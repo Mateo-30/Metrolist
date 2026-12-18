@@ -1584,34 +1584,65 @@ fun PlayerScreen(
                             if (customLyricsBackdrop) {
                                 val opacity = Settings.shared.lyricsBackdropOpacity.coerceIn(0f, 100f) / 100f
                                 val darkness = Settings.shared.lyricsBackdropDarkness.coerceIn(0f, 100f) / 100f
-                                val blurRadius = (Settings.shared.lyricsBackdropBlur.coerceIn(0f, 100f) * 1.8f).dp
+                                val blurEnabled = Settings.shared.lyricsBackdropBlurEnabled
+                                val blurRadius =
+                                    if (blurEnabled) {
+                                        (
+                                            Settings.shared.lyricsBackdropBlur.coerceIn(
+                                                0f,
+                                                100f,
+                                            ) * 1.8f
+                                        ).dp
+                                    } else {
+                                        0.dp
+                                    }
+                                val videoRadius =
+                                    if (blurEnabled) {
+                                        (
+                                            Settings.shared.lyricsBackdropVideoBlur.coerceIn(
+                                                0f,
+                                                100f,
+                                            ) * 0.24f
+                                        ).dp
+                                    } else {
+                                        0.dp
+                                    }
+                                val saturation = Settings.shared.lyricsBackdropSaturation / 100f
+                                val brightness = Settings.shared.lyricsBackdropBrightness / 100f
+                                val videoTreatment =
+                                    PlayerBackdropTreatment(
+                                        with(LocalDensity.current) { videoRadius.toPx() },
+                                        saturation,
+                                        brightness,
+                                    )
                                 val blurPx = with(LocalDensity.current) { blurRadius.toPx() }
+                                val colorFilter = rememberBackdropColorFilter(saturation, brightness)
                                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                                     Box(Modifier.fillMaxSize().alpha(opacity)) {
                                         currentSong?.displayThumbnail?.let { thumbnail ->
                                             BlurredArtworkBackground(
                                                 url = thumbnail,
-                                                modifier = Modifier.fillMaxSize(),
+                                                modifier = Modifier.fillMaxSize().graphicsLayer { this.colorFilter = colorFilter },
                                                 blurRadiusPx = blurPx,
                                                 crossfade = true,
                                             )
                                         }
-                                        if (lyricsVideoBackdrop) {
-                                            BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
-                                                val scale = if (blurRadius > 0.dp) 2f else 1f
+                                        CompositionLocalProvider(LocalPlayerBackdropTreatment provides videoTreatment) {
+                                            if (lyricsVideoBackdrop) {
                                                 platform.MusicVideoSurface(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(maxWidth / scale, maxHeight / scale)
-                                                            .graphicsLayer {
-                                                                scaleX = scale
-                                                                scaleY = scale
-                                                            }.blur(blurRadius / scale),
+                                                    modifier = Modifier.fillMaxSize(),
                                                     cornerRadius = 0.dp,
                                                     fillContainer = true,
                                                     showControls = false,
                                                     onFullscreenClick = null,
                                                     showPlaceholder = false,
+                                                )
+                                            } else if (lyricsBackdropMode == "AUTO" && renderAnimatedCover) {
+                                                canvasLayers.Render(
+                                                    current = currentCanvasLayer,
+                                                    playing = isPlaying,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
                                                 )
                                             }
                                         }
@@ -1687,7 +1718,7 @@ fun PlayerScreen(
                                     )
                                 }
                             }
-                            if (!uiState.isLyricsVisible) {
+                            if (!uiState.isLyricsVisible && !customLyricsBackdrop) {
                                 if (showFullscreenThumbnailBackground && currentSong?.displayThumbnail != null && !showVideoSurface) {
                                     FullscreenBackgroundBounds(fullscreenTransitionBounds) { transitionBounds ->
                                         FullscreenThumbnailBackground(

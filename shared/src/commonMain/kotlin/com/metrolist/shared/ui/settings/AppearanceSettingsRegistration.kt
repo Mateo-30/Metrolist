@@ -504,12 +504,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     checked = settings.slimNavBar,
                     enabled = !settings.floatingNavBar,
                 ) { settings.slimNavBar = it }
-                switch(
-                    id = "floatingNavigation",
-                    title = stringResource(Res.string.appearance_floating_bottom_nav),
-                    description = stringResource(Res.string.appearance_floating_bottom_nav_description),
-                    checked = settings.floatingNavBar,
-                ) { settings.floatingNavBar = it }
+                if (host.platform != SettingsPlatform.ANDROID) {
+                    switch(
+                        id = "floatingNavigation",
+                        title = stringResource(Res.string.appearance_floating_bottom_nav),
+                        description = stringResource(Res.string.appearance_floating_bottom_nav_description),
+                        checked = settings.floatingNavBar,
+                    ) { settings.floatingNavBar = it }
+                }
                 if (host.platform == SettingsPlatform.ANDROID) {
                     switch(
                         id = "floatingTopBar",
@@ -978,26 +980,28 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             icon = MetrolistIcons.Outlined.PlayArrow,
             tone = SettingsTone.ROSE,
         ) {
-            group("style", stringResource(Res.string.appearance_style)) {
-                choice(
-                    id = "miniPlayerType",
-                    title = stringResource(Res.string.appearance_mini_player_type),
-                    description = stringResource(Res.string.settings_player_layout_summary),
-                    valueLabel = miniPlayerTypeChoices.first { it.id == settings.miniPlayerType.name }.label,
-                    choices = miniPlayerTypeChoices,
-                    selectedChoiceId = settings.miniPlayerType.name,
-                ) { settings.miniPlayerType = MiniPlayerType.valueOf(it) }
-                if (settings.miniPlayerType != MiniPlayerType.EXPRESSIVE) {
+            if (host.platform != SettingsPlatform.ANDROID) {
+                group("style", stringResource(Res.string.appearance_style)) {
                     choice(
-                        id = "miniPlayerBackground",
-                        title = stringResource(Res.string.player_background_style),
-                        valueLabel = miniPlayerBackgroundChoices.first { it.id == selectedMiniPlayerBackground }.label,
-                        choices = miniPlayerBackgroundChoices,
-                        selectedChoiceId = selectedMiniPlayerBackground,
-                    ) { settings.miniPlayerBackgroundStyle = it }
+                        id = "miniPlayerType",
+                        title = stringResource(Res.string.appearance_mini_player_type),
+                        description = stringResource(Res.string.settings_player_layout_summary),
+                        valueLabel = miniPlayerTypeChoices.first { it.id == settings.miniPlayerType.name }.label,
+                        choices = miniPlayerTypeChoices,
+                        selectedChoiceId = settings.miniPlayerType.name,
+                    ) { settings.miniPlayerType = MiniPlayerType.valueOf(it) }
+                    if (settings.miniPlayerType != MiniPlayerType.EXPRESSIVE) {
+                        choice(
+                            id = "miniPlayerBackground",
+                            title = stringResource(Res.string.player_background_style),
+                            valueLabel = miniPlayerBackgroundChoices.first { it.id == selectedMiniPlayerBackground }.label,
+                            choices = miniPlayerBackgroundChoices,
+                            selectedChoiceId = selectedMiniPlayerBackground,
+                        ) { settings.miniPlayerBackgroundStyle = it }
+                    }
                 }
             }
-            if (settings.miniPlayerType == MiniPlayerType.EXPRESSIVE) {
+            if (host.platform != SettingsPlatform.ANDROID && settings.miniPlayerType == MiniPlayerType.EXPRESSIVE) {
                 group("expressiveControls", stringResource(Res.string.menu_controls)) {
                     switch(
                         id = "expressiveMiniPlayerCookieArtwork",
@@ -1060,7 +1064,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     ) { settings.showExpressiveMiniPlayerLikeButton = it }
                 }
             }
-            if (settings.miniPlayerType == MiniPlayerType.MODERN) {
+            if (host.platform == SettingsPlatform.ANDROID || settings.miniPlayerType == MiniPlayerType.MODERN) {
                 group("controls", stringResource(Res.string.menu_controls)) {
                     switch(
                         id = "showMiniPlayerPlaylistButton",
