@@ -139,7 +139,7 @@ Android publishes system dark mode to shared settings before palette resolution.
 
 Static fullscreen artwork uses normal compositing for player controls so bright covers cannot wash out their containers and icons. Portrait title and artist colors follow the rendered artwork continuation under their measured bounds, including white and grayscale pixels. Their contrast uses every sampled area, and the text has no background fill. Sampled metadata stays opaque. The Classic favorite icon samples its own position and uses a local wash when neither foreground works across it. Samples apply only to their displayed artwork URL; missing artwork restores the normal foreground.
 
-Android status-bar icons follow the full player's foreground contrast while the player is visible. Collapsing the player or pausing the activity releases its override, so the app theme and artist header control the icons again.
+Android status bar icons follow the full player's foreground contrast while the player is visible. When a sheet such as Details opens over the player, the status bar keeps that contrast and the navigation bar follows the sheet theme. Collapsing the player or pausing the activity releases its override, so the app theme and artist header control the icons again.
 
 Artwork palettes request a fixed source and decode at 128 px with a separate memory-cache key. Google artwork uses 256 px sources; YouTube video thumbnails use the bar-free `mqdefault` source. Palette requests do not reuse larger display thumbnails, so artwork load order and URL size variants cannot change the sampled colors. Animated covers do not supply palette frames.
 
