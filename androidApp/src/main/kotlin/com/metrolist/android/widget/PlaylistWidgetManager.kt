@@ -194,7 +194,9 @@ class PlaylistWidgetManager(
                 refreshWidgetsFromLastState()
             }.launchIn(applicationScope)
 
-    internal suspend fun refreshWidgetsFromLastState() =
+    internal suspend fun refreshWidgetsFromLastState() {
+        // MusicService can publish before startup has read the onboarding state that updateObservation needs.
+        (context.applicationContext as App).startup.await()
         updateMutex.withLock {
             val appWidgetManager = getAppWidgetManager() ?: return@withLock
             val widgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
@@ -238,6 +240,7 @@ class PlaylistWidgetManager(
                 }
             }
         }
+    }
 
     private suspend fun createRemoteViews(
         options: Bundle,

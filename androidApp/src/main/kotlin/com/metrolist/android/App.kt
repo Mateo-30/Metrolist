@@ -72,6 +72,7 @@ import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.playlist.PendingPlaylistAdds
+import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
@@ -204,7 +205,6 @@ class App :
                     },
                     start = {
                         initializeApp(appStart)
-                        infrastructureReady = true
                         withContext(Dispatchers.IO) {
                             Snapshot.withMutableSnapshot { SongLikeState.initialize() }
                             AuthManager().restorePersistedSession()
@@ -290,24 +290,21 @@ class App :
         get<CoroutineScope>().launch { refreshInstalledWidgetsTheme() }
     }
 
-    private fun initializeApp(appStart: Long) {
-        checkAndroidDatabaseVersion(this)
+    private suspend fun initializeApp(appStart: Long) {
+        // Startup and Room's first connection must see the same recovered database.
+        val legacyInstallation by lazy {
+            legacyInstallMigration = LegacyInstallMigration(this)
+            checkAndroidDatabaseVersion(this)
+            legacyInstallMigration.hasLegacyInstallation()
+        }
         LastFM.initialize(SharedBuildConfig.LASTFM_API_KEY, SharedBuildConfig.LASTFM_SECRET)
         LastFM.renderedPageLoader = LastFmGalleryBrowser::load
         playbackNetworkMonitor.start()
         AppLocale.sync(this)
-        legacyInstallMigration = LegacyInstallMigration(this)
-        hadLegacyInstallationAtStartup = legacyInstallMigration.hasLegacyInstallation()
-        onboardingManager = OnboardingManager(this, hadLegacyInstallationAtStartup)
-        applyTvContinuePlaybackDefault()
-        if (hadLegacyInstallationAtStartup) Settings.shared.migrateLegacyV13AccountSettings()
-        setPlaybackServicesEnabled(onboardingManager.isComplete)
         migrateTelemetryConsent()
         migrateCleartextIntegrations()
         migrateLegacyEqualizerProfiles()
         EqualizerProfiles.ensureDefaultProfile()
-
-        if (onboardingManager.isComplete) SentryManager.initialize(this)
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
@@ -316,9 +313,22 @@ class App :
         val koinStart = SystemClock.elapsedRealtime()
         startKoin {
             androidContext(this@App)
-            modules(coreModule, sharedModule, appModule)
+            modules(coreModule, sharedModule, appModule { legacyInstallation })
         }
         Timber.tag(TAG).d("Koin init complete elapsed=%dms", SystemClock.elapsedRealtime() - koinStart)
+        // A cold service bind needs Koin before Application.onCreate returns.
+        infrastructureReady = true
+        hadLegacyInstallationAtStartup = withContext(Dispatchers.IO) { legacyInstallation }
+        onboardingManager = OnboardingManager(this, hadLegacyInstallationAtStartup)
+        applyTvContinuePlaybackDefault()
+        if (hadLegacyInstallationAtStartup) {
+            Settings.shared.migrateLegacyV13AccountSettings()
+            // A cold MusicService bind may already have loaded the accounts before the migration ran.
+            ScrobbleSessions.restorePersistedAccounts()
+        }
+        setPlaybackServicesEnabled(onboardingManager.isComplete)
+        if (onboardingManager.isComplete) SentryManager.initialize(this)
+
         CarLights.start(
             context = this,
             applicationScope = get<CoroutineScope>(),
