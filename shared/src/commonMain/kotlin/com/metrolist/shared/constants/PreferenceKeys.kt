@@ -103,6 +103,7 @@ val LyricsBackdropVideoSaturationKey = "lyricsBackdropVideoSaturation"
 val LyricsBackdropVideoBrightnessKey = "lyricsBackdropVideoBrightness"
 val LyricsBackdropVideoDarknessKey = "lyricsBackdropVideoDarkness"
 val LyricsBackdropVideoOpacityKey = "lyricsBackdropVideoOpacity"
+val MateopLiquidGlassKey = "mateopLiquidGlass"
 
 val SliderTrackThicknessDpKey = "sliderTrackThicknessDp"
 val PlaybackSpeedKey = "playbackSpeed"

@@ -154,6 +154,10 @@ import com.metrolist.shared.ui.components.PlayerSheetSurface
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.isLiquidGlassDark
+import com.metrolist.shared.ui.components.liquidGlassBorder
+import com.metrolist.shared.ui.components.liquidGlassContainerColor
+import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.lyrics.CompactMateopLyrics
 import com.metrolist.shared.ui.components.lyrics.LocalMateopLyricsClock
 import com.metrolist.shared.ui.components.rememberTrackMarquee
@@ -664,7 +668,14 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val liquidGlass = Settings.shared.mateopLiquidGlass && !useDesktopLayout
+    val isDark = isLiquidGlassDark()
+    val backgroundColor =
+        when {
+            liquidGlass -> liquidGlassContainerColor(if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer, isDark)
+            useSolidBlackMiniPlayer -> Color.Black
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        }
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = 0.7f)
@@ -747,10 +758,12 @@ internal fun MiniPlayerCard(
                         }
                 },
         cornerRadius = cornerRadius,
-        elevation = 8.dp,
+        elevation = if (liquidGlass) 12.dp else 8.dp,
         color = backgroundColor,
         border =
-            if (isModern) {
+            if (liquidGlass) {
+                liquidGlassBorder(isDark)
+            } else if (isModern) {
                 BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             } else {
                 null
@@ -789,7 +802,7 @@ internal fun MiniPlayerCard(
             if (useGradientMiniPlayer) {
                 val colors =
                     if (gradientColors.isNotEmpty()) {
-                        gradientColors
+                        if (liquidGlass) gradientColors.map { it.copy(alpha = 0.62f) } else gradientColors
                     } else {
                         listOf(
                             MaterialTheme.colorScheme.surfaceContainer,
@@ -801,8 +814,11 @@ internal fun MiniPlayerCard(
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(colors),
-                        ).background(Color.Black.copy(alpha = 0.15f)),
+                        ).background(Color.Black.copy(alpha = if (liquidGlass) 0.24f else 0.15f))
+                        .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark) else Modifier),
                 )
+            } else if (liquidGlass) {
+                Box(Modifier.matchParentSize().liquidGlassSheen(isDark))
             }
 
             val subscribeDatabase: MusicDatabase = koinInject()

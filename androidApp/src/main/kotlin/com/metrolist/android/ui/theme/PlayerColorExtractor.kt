@@ -42,37 +42,35 @@ object PlayerColorExtractor {
         withContext(Dispatchers.IO) {
             val key = artworkColorSourceUrl(artworkUrl)
             shortcutColors.get(key)?.let { return@withContext Color(it) }
-            shortcutMutex.withLock {
-                shortcutColors.get(key)?.let { return@withLock Color(it) }
-                val preferences = context.getSharedPreferences("shortcut_palettes_v1", Context.MODE_PRIVATE)
-                val dominant =
-                    if (preferences.contains(key)) {
-                        preferences.getInt(key, 0)
-                    } else {
-                        val request =
-                            ImageRequest
-                                .Builder(context)
-                                .artworkColors(artworkUrl)
-                                .allowHardware(false)
-                                .build()
-                        val result = imageLoader.execute(request) as? SuccessResult ?: return@withLock null
-                        val colors = quantize(result.image.toBitmap(), includeNeutral = true)
-                        val color = colors.maxByOrNull { it.value }?.key ?: return@withLock null
-                        val editor = preferences.edit().putInt(key, color)
-                        val keys = preferences.all.keys
-                        if (keys.size >= 256) {
-                            keys
-                                .asSequence()
-                                .filter { it != key }
-                                .take(keys.size - 255)
-                                .forEach { editor.remove(it) }
-                        }
-                        editor.apply()
-                        color
-                    }
-                shortcutColors.put(key, dominant)
-                Color(dominant)
+            val preferences = context.getSharedPreferences("shortcut_palettes_v1", Context.MODE_PRIVATE)
+            if (preferences.contains(key)) {
+                val cached = preferences.getInt(key, 0)
+                shortcutColors.put(key, cached)
+                return@withContext Color(cached)
             }
+            val request =
+                ImageRequest
+                    .Builder(context)
+                    .artworkColors(artworkUrl)
+                    .allowHardware(false)
+                    .build()
+            val result = imageLoader.execute(request) as? SuccessResult ?: return@withContext null
+            val colors = quantize(result.image.toBitmap(), includeNeutral = true)
+            val dominant = colors.maxByOrNull { it.value }?.key ?: return@withContext null
+            shortcutMutex.withLock {
+                shortcutColors.put(key, dominant)
+                val editor = preferences.edit().putInt(key, dominant)
+                val keys = preferences.all.keys
+                if (keys.size >= 256) {
+                    keys
+                        .asSequence()
+                        .filter { it != key }
+                        .take(keys.size - 255)
+                        .forEach { editor.remove(it) }
+                }
+                editor.apply()
+            }
+            Color(dominant)
         }
 
     suspend fun extractColors(

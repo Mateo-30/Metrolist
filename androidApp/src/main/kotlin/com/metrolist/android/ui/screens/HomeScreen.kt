@@ -411,7 +411,7 @@ fun HomeScreen(
                     }
 
                     else -> {
-                        item {
+                        item(key = "home_chips", contentType = "home_chips") {
                             ChipShelf(
                                 options = uiState.chips,
                                 selectedOption = selectedChip,
@@ -440,19 +440,21 @@ fun HomeScreen(
                                     }
                                     val surface = MaterialTheme.colorScheme.surfaceContainerHigh
                                     val tint by animateColorAsState(artworkColor ?: surface, label = "shortcutTint")
-                                    val dark = surface.luminance() < 0.179f
-                                    val foreground = if (dark) Color.White else Color.Black
-                                    val contrastAnchor = if (dark) Color.Black else Color.White
+                                    val (foreground, shortcutBrush) =
+                                        remember(surface, tint) {
+                                            val dark = surface.luminance() < 0.179f
+                                            val textColor = if (dark) Color.White else Color.Black
+                                            val contrastAnchor = if (dark) Color.Black else Color.White
 
-                                    fun tone(fraction: Float): Color {
-                                        var color = lerp(surface, tint, fraction)
-                                        while (if (dark) color.luminance() > 0.179f else color.luminance() < 0.179f) {
-                                            color = lerp(color, contrastAnchor, 0.15f)
+                                            fun tone(fraction: Float): Color {
+                                                var color = lerp(surface, tint, fraction)
+                                                while (if (dark) color.luminance() > 0.179f else color.luminance() < 0.179f) {
+                                                    color = lerp(color, contrastAnchor, 0.15f)
+                                                }
+                                                return color
+                                            }
+                                            textColor to Brush.horizontalGradient(listOf(tone(0.65f), tone(0.4f)))
                                         }
-                                        return color
-                                    }
-                                    val background = tone(0.65f)
-                                    val end = tone(0.4f)
                                     Surface(
                                         onClick = { onSpeedDialItemClick(shortcut) },
                                         modifier = Modifier.weight(1f),
@@ -461,7 +463,7 @@ fun HomeScreen(
                                         shape = RoundedCornerShape(9.dp),
                                     ) {
                                         Row(
-                                            modifier = Modifier.background(Brush.horizontalGradient(listOf(background, end))),
+                                            modifier = Modifier.background(shortcutBrush),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             AsyncImage(

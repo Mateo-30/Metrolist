@@ -3068,4 +3068,7 @@
     <string name="mateop_video_darkness">Oscurecimiento del video</string>
     <string name="mateop_video_opacity">Opacidad del video</string>
     <string name="mateop_video_saturation">Saturación del video</string>
+    <string name="mateop_style_group">Estilo de la interfaz</string>
+    <string name="mateop_liquid_glass">Estilo Liquid Glass</string>
+    <string name="mateop_liquid_glass_description">Barras flotantes y minirreproductor translúcidos dentro de la app</string>
 </resources>

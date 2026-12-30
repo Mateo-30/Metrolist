@@ -633,6 +633,14 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
 @Composable
 private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionChoices: List<SettingsChoice>) {
     val settings = Settings.shared
+    group("mateopStyle", stringResource(Res.string.mateop_style_group)) {
+        switch(
+            id = "mateopLiquidGlass",
+            title = stringResource(Res.string.mateop_liquid_glass),
+            description = stringResource(Res.string.mateop_liquid_glass_description),
+            checked = settings.mateopLiquidGlass,
+        ) { settings.mateopLiquidGlass = it }
+    }
     group("mateopMainLyrics", stringResource(Res.string.mateop_main_player)) {
         switch(
             id = "mateopPlayerLyrics",
@@ -771,9 +779,9 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             valueLabel = mateopPercent(settings.lyricsBackdropBlur.roundToInt()),
             valueFormatter = { mateopPercent(it.roundToInt()) },
             range = 0f..100f,
-            steps = 19,
+            steps = 99,
             enabled = settings.lyricsBackdropBlurEnabled,
-        ) { settings.lyricsBackdropBlur = it }
+        ) { settings.lyricsBackdropBlur = it.roundToInt().toFloat() }
         slider(
             id = "lyricsBackdropSaturation",
             title = stringResource(Res.string.mateop_backdrop_saturation),
@@ -824,9 +832,9 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             valueLabel = mateopPercent(settings.lyricsBackdropVideoBlur.roundToInt()),
             valueFormatter = { mateopPercent(it.roundToInt()) },
             range = 0f..100f,
-            steps = 19,
+            steps = 99,
             enabled = settings.lyricsBackdropVideoBlurEnabled,
-        ) { settings.lyricsBackdropVideoBlur = it }
+        ) { settings.lyricsBackdropVideoBlur = it.roundToInt().toFloat() }
         slider(
             id = "lyricsBackdropVideoSaturation",
             title = stringResource(Res.string.mateop_video_saturation),
@@ -919,6 +927,7 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             settings.mateopMiniLyricsMotion = settings.defaultValue(settings::mateopMiniLyricsMotion)
             settings.mateopMiniLyricsSpeed = settings.defaultValue(settings::mateopMiniLyricsSpeed)
             settings.mateopPlayerLyrics = settings.defaultValue(settings::mateopPlayerLyrics)
+            settings.mateopLiquidGlass = settings.defaultValue(settings::mateopLiquidGlass)
             settings.mateopLyricsStyle = settings.defaultValue(settings::mateopLyricsStyle)
             settings.mateopLyricsColor = settings.defaultValue(settings::mateopLyricsColor)
             settings.mateopLyricsBrightness = settings.defaultValue(settings::mateopLyricsBrightness)
