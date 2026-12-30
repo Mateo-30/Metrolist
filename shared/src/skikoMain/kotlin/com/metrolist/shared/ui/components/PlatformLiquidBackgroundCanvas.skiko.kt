@@ -580,7 +580,7 @@ internal actual fun PlatformArtworkBackgroundCanvas(
     val renderer = remember { ArtworkShaderRenderer() }
     val image = remember(artwork) { artwork.asSkiaBitmap().let { Image.makeFromBitmap(it) } }
     DisposableEffect(image) { onDispose { image.close() } }
-    if (renderer.available) {
+    if (renderer.available && style.blurRadiusPx > 0f) {
         Canvas(modifier.fillMaxSize()) { renderer.draw(this, image, null, 1f, 0L, style) }
     } else {
         LegacyArtworkBackground(artwork, modifier, style)

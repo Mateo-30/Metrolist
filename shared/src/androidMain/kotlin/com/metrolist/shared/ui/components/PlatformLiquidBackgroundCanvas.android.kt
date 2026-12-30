@@ -653,7 +653,7 @@ internal actual fun PlatformArtworkBackgroundCanvas(
                 }
             }
         }
-    if (Build.VERSION.SDK_INT >= 33 && renderer?.available == true) {
+    if (Build.VERSION.SDK_INT >= 33 && renderer?.available == true && style.blurRadiusPx > 0f) {
         Canvas(modifier.fillMaxSize()) { renderer.draw(this, bitmap, null, 1f, 0L, style) }
     } else if (Build.VERSION.SDK_INT < 31 && style.blurRadiusPx > 0f) {
         BoxWithConstraints(modifier) {

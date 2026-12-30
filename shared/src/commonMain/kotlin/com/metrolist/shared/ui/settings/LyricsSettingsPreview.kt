@@ -228,7 +228,7 @@ fun LyricsSettingsPreview(
                                     with(LocalDensity.current) {
                                         if (Settings.shared.lyricsBackdropBlurEnabled) {
                                             (
-                                                Settings.shared.lyricsBackdropBlur *
+                                                Settings.shared.lyricsBackdropBlur.coerceIn(0f, 100f) *
                                                     1.8f
                                             ).dp.toPx()
                                         } else {

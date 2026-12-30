@@ -757,20 +757,23 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             choices = backdropChoices,
             selectedChoiceId = settings.lyricsBackdropMode,
         ) { settings.lyricsBackdropMode = it }
+    }
+    group("mateopArtworkBackdrop", stringResource(Res.string.mateop_artwork_background_group)) {
         switch(
             id = "lyricsBackdropBlurEnabled",
             title = stringResource(Res.string.mateop_blur_enabled),
             checked = settings.lyricsBackdropBlurEnabled,
         ) { settings.lyricsBackdropBlurEnabled = it }
         slider(
-            id = "lyricsBackdropVideoBlur",
-            title = stringResource(Res.string.mateop_video_blur),
-            value = settings.lyricsBackdropVideoBlur,
-            valueLabel = mateopPercent(settings.lyricsBackdropVideoBlur.roundToInt()),
+            id = "lyricsBackdropBlur",
+            title = stringResource(Res.string.mateop_backdrop_blur),
+            value = settings.lyricsBackdropBlur,
+            valueLabel = mateopPercent(settings.lyricsBackdropBlur.roundToInt()),
             valueFormatter = { mateopPercent(it.roundToInt()) },
             range = 0f..100f,
             steps = 19,
-        ) { settings.lyricsBackdropVideoBlur = it }
+            enabled = settings.lyricsBackdropBlurEnabled,
+        ) { settings.lyricsBackdropBlur = it }
         slider(
             id = "lyricsBackdropSaturation",
             title = stringResource(Res.string.mateop_backdrop_saturation),
@@ -790,15 +793,6 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             steps = 29,
         ) { settings.lyricsBackdropBrightness = it }
         slider(
-            id = "lyricsBackdropBlur",
-            title = stringResource(Res.string.mateop_backdrop_blur),
-            value = settings.lyricsBackdropBlur,
-            valueLabel = mateopPercent(settings.lyricsBackdropBlur.roundToInt()),
-            valueFormatter = { mateopPercent(it.roundToInt()) },
-            range = 0f..100f,
-            steps = 19,
-        ) { settings.lyricsBackdropBlur = it }
-        slider(
             id = "lyricsBackdropDarkness",
             title = stringResource(Res.string.mateop_backdrop_darkness),
             value = settings.lyricsBackdropDarkness,
@@ -816,6 +810,59 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             range = 0f..100f,
             steps = 19,
         ) { settings.lyricsBackdropOpacity = it }
+    }
+    group("mateopVideoBackdrop", stringResource(Res.string.mateop_video_background_group)) {
+        switch(
+            id = "lyricsBackdropVideoBlurEnabled",
+            title = stringResource(Res.string.mateop_video_blur_enabled),
+            checked = settings.lyricsBackdropVideoBlurEnabled,
+        ) { settings.lyricsBackdropVideoBlurEnabled = it }
+        slider(
+            id = "lyricsBackdropVideoBlur",
+            title = stringResource(Res.string.mateop_video_blur),
+            value = settings.lyricsBackdropVideoBlur,
+            valueLabel = mateopPercent(settings.lyricsBackdropVideoBlur.roundToInt()),
+            valueFormatter = { mateopPercent(it.roundToInt()) },
+            range = 0f..100f,
+            steps = 19,
+            enabled = settings.lyricsBackdropVideoBlurEnabled,
+        ) { settings.lyricsBackdropVideoBlur = it }
+        slider(
+            id = "lyricsBackdropVideoSaturation",
+            title = stringResource(Res.string.mateop_video_saturation),
+            value = settings.lyricsBackdropVideoSaturation,
+            valueLabel = mateopPercent(settings.lyricsBackdropVideoSaturation.roundToInt()),
+            valueFormatter = { mateopPercent(it.roundToInt()) },
+            range = 0f..150f,
+            steps = 29,
+        ) { settings.lyricsBackdropVideoSaturation = it }
+        slider(
+            id = "lyricsBackdropVideoBrightness",
+            title = stringResource(Res.string.mateop_video_brightness),
+            value = settings.lyricsBackdropVideoBrightness,
+            valueLabel = mateopPercent(settings.lyricsBackdropVideoBrightness.roundToInt()),
+            valueFormatter = { mateopPercent(it.roundToInt()) },
+            range = 0f..150f,
+            steps = 29,
+        ) { settings.lyricsBackdropVideoBrightness = it }
+        slider(
+            id = "lyricsBackdropVideoDarkness",
+            title = stringResource(Res.string.mateop_video_darkness),
+            value = settings.lyricsBackdropVideoDarkness,
+            valueLabel = mateopPercent(settings.lyricsBackdropVideoDarkness.roundToInt()),
+            valueFormatter = { mateopPercent(it.roundToInt()) },
+            range = 0f..100f,
+            steps = 19,
+        ) { settings.lyricsBackdropVideoDarkness = it }
+        slider(
+            id = "lyricsBackdropVideoOpacity",
+            title = stringResource(Res.string.mateop_video_opacity),
+            value = settings.lyricsBackdropVideoOpacity,
+            valueLabel = mateopPercent(settings.lyricsBackdropVideoOpacity.roundToInt()),
+            valueFormatter = { mateopPercent(it.roundToInt()) },
+            range = 0f..100f,
+            steps = 19,
+        ) { settings.lyricsBackdropVideoOpacity = it }
     }
     group("mateopMini", stringResource(Res.string.mateop_mini_group)) {
         switch(
@@ -883,12 +930,17 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             settings.instagramLyricsFontWeight = settings.defaultValue(settings::instagramLyricsFontWeight)
             settings.lyricsBackdropMode = settings.defaultValue(settings::lyricsBackdropMode)
             settings.lyricsBackdropBlurEnabled = settings.defaultValue(settings::lyricsBackdropBlurEnabled)
-            settings.lyricsBackdropVideoBlur = settings.defaultValue(settings::lyricsBackdropVideoBlur)
+            settings.lyricsBackdropBlur = settings.defaultValue(settings::lyricsBackdropBlur)
             settings.lyricsBackdropSaturation = settings.defaultValue(settings::lyricsBackdropSaturation)
             settings.lyricsBackdropBrightness = settings.defaultValue(settings::lyricsBackdropBrightness)
-            settings.lyricsBackdropBlur = settings.defaultValue(settings::lyricsBackdropBlur)
             settings.lyricsBackdropDarkness = settings.defaultValue(settings::lyricsBackdropDarkness)
             settings.lyricsBackdropOpacity = settings.defaultValue(settings::lyricsBackdropOpacity)
+            settings.lyricsBackdropVideoBlurEnabled = settings.defaultValue(settings::lyricsBackdropVideoBlurEnabled)
+            settings.lyricsBackdropVideoBlur = settings.defaultValue(settings::lyricsBackdropVideoBlur)
+            settings.lyricsBackdropVideoSaturation = settings.defaultValue(settings::lyricsBackdropVideoSaturation)
+            settings.lyricsBackdropVideoBrightness = settings.defaultValue(settings::lyricsBackdropVideoBrightness)
+            settings.lyricsBackdropVideoDarkness = settings.defaultValue(settings::lyricsBackdropVideoDarkness)
+            settings.lyricsBackdropVideoOpacity = settings.defaultValue(settings::lyricsBackdropVideoOpacity)
             settings.lyricsTextSize = settings.defaultValue(settings::lyricsTextSize)
             settings.lyricsTextPosition = settings.defaultValue(settings::lyricsTextPosition)
         }

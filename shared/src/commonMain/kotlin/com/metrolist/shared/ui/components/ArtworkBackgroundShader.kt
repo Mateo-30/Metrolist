@@ -137,13 +137,23 @@ internal fun liquidRotationAngles(timeMs: Long): FloatArray =
 internal fun artworkBlurBucket(
     radiusPx: Float,
     displayedHeight: Float,
-): Int = (ceil(radiusPx * ARTWORK_TEXTURE_SIZE / displayedHeight.coerceAtLeast(1f) / 2f).toInt() * 2).coerceIn(2, 16)
+): Int =
+    if (radiusPx <= 0f) {
+        0
+    } else {
+        (ceil(radiusPx * ARTWORK_TEXTURE_SIZE / displayedHeight.coerceAtLeast(1f) / 2f).toInt() * 2).coerceIn(2, 16)
+    }
 
 internal fun artworkLegacyBlurRadius(
     radiusPx: Float,
     displayedHeight: Float,
     textureHeight: Int,
-): Int = (artworkBlurBucket(radiusPx, displayedHeight) * textureHeight.toFloat() / ARTWORK_TEXTURE_SIZE).toInt().coerceAtLeast(1)
+): Int =
+    if (radiusPx <= 0f) {
+        0
+    } else {
+        (artworkBlurBucket(radiusPx, displayedHeight) * textureHeight.toFloat() / ARTWORK_TEXTURE_SIZE).toInt().coerceAtLeast(1)
+    }
 
 internal data class ArtworkBackdropStyle(
     val blurRadiusPx: Float,
@@ -221,14 +231,20 @@ internal fun BlurredArtworkBackground(
 internal fun artworkBackdropRequest(
     context: PlatformContext,
     url: String?,
+    highResolution: Boolean = false,
 ): ImageRequest =
     ImageRequest
         .Builder(context)
         .data(url)
-        .size(256, 256)
-        .memoryCacheKeyExtra("artwork_backdrop", "256")
-        .apply { if (!supportsNativeBlur()) configurePreparedArtwork() }
-        .build()
+        .apply {
+            if (highResolution) {
+                memoryCacheKeyExtra("artwork_backdrop", "full")
+            } else {
+                size(256, 256)
+                memoryCacheKeyExtra("artwork_backdrop", "256")
+            }
+            if (!supportsNativeBlur()) configurePreparedArtwork()
+        }.build()
 
 @Composable
 fun BlurredArtworkBackground(
@@ -241,17 +257,21 @@ fun BlurredArtworkBackground(
     pendingScrimAlpha: Float = scrimAlpha,
     crossfade: Boolean = false,
 ) {
+    val highResolution = blurRadiusPx <= 0f
     val prepared = LocalPlayerTrackArtwork.current?.takeIf { it.url == url }
-    val bitmap =
-        if (prepared != null) {
+    val preparedMatches = prepared != null && (!highResolution || (prepared.bitmap?.width ?: 0) > 256)
+    val loadedBitmap =
+        if (preparedMatches) {
             prepared.bitmap
         } else {
             val context = LocalPlatformContext.current
-            val request = remember(url, context) { artworkBackdropRequest(context, url) }
-            val painter = key(url) { rememberAsyncImagePainter(request) }
+            val request = remember(url, context, highResolution) { artworkBackdropRequest(context, url, highResolution) }
+            val painter = key(url, highResolution) { rememberAsyncImagePainter(request) }
             val state by painter.state.collectAsState()
             remember(state) { (state as? AsyncImagePainter.State.Success)?.result?.image?.toImageBitmap() }
         }
+    val retained = remember(url) { arrayOfNulls<ImageBitmap>(1) }
+    val bitmap = loadedBitmap?.also { retained[0] = it } ?: retained[0]
     val content: @Composable (ImageBitmap?, Modifier) -> Unit = { image, imageModifier ->
         image?.let {
             BlurredArtworkBackground(

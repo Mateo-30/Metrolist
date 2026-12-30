@@ -300,7 +300,7 @@ fun MusicVideoSurface(
                 Modifier
                     .fillMaxSize()
                     .clip(shape)
-                    .alpha(if (showPlaceholder) videoAlpha else 0f),
+                    .alpha(if (showPlaceholder || backdropTreatment != null) videoAlpha else 0f),
         )
 
         if (showControls && isVideoReady) {

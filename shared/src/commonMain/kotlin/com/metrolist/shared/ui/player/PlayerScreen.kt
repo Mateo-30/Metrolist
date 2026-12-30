@@ -1584,11 +1584,10 @@ fun PlayerScreen(
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
                             if (customLyricsBackdrop) {
-                                val opacity = Settings.shared.lyricsBackdropOpacity.coerceIn(0f, 100f) / 100f
-                                val darkness = Settings.shared.lyricsBackdropDarkness.coerceIn(0f, 100f) / 100f
-                                val blurEnabled = Settings.shared.lyricsBackdropBlurEnabled
-                                val blurRadius =
-                                    if (blurEnabled) {
+                                val coverOpacity = Settings.shared.lyricsBackdropOpacity.coerceIn(0f, 100f) / 100f
+                                val coverDarkness = Settings.shared.lyricsBackdropDarkness.coerceIn(0f, 100f) / 100f
+                                val coverBlurRadius =
+                                    if (Settings.shared.lyricsBackdropBlurEnabled) {
                                         (
                                             Settings.shared.lyricsBackdropBlur.coerceIn(
                                                 0f,
@@ -1598,8 +1597,15 @@ fun PlayerScreen(
                                     } else {
                                         0.dp
                                     }
-                                val videoRadius =
-                                    if (blurEnabled) {
+                                val coverSaturation = Settings.shared.lyricsBackdropSaturation / 100f
+                                val coverBrightness = Settings.shared.lyricsBackdropBrightness / 100f
+                                val coverBlurPx = with(LocalDensity.current) { coverBlurRadius.toPx() }
+                                val coverColorFilter = rememberBackdropColorFilter(coverSaturation, coverBrightness)
+
+                                val videoOpacity = Settings.shared.lyricsBackdropVideoOpacity.coerceIn(0f, 100f) / 100f
+                                val videoDarkness = Settings.shared.lyricsBackdropVideoDarkness.coerceIn(0f, 100f) / 100f
+                                val videoBlurRadius =
+                                    if (Settings.shared.lyricsBackdropVideoBlurEnabled) {
                                         (
                                             Settings.shared.lyricsBackdropVideoBlur.coerceIn(
                                                 0f,
@@ -1609,60 +1615,68 @@ fun PlayerScreen(
                                     } else {
                                         0.dp
                                     }
-                                val saturation = Settings.shared.lyricsBackdropSaturation / 100f
-                                val brightness = Settings.shared.lyricsBackdropBrightness / 100f
+                                val videoSaturation = Settings.shared.lyricsBackdropVideoSaturation / 100f
+                                val videoBrightness = Settings.shared.lyricsBackdropVideoBrightness / 100f
                                 val videoTreatment =
                                     PlayerBackdropTreatment(
-                                        with(LocalDensity.current) { videoRadius.toPx() },
-                                        saturation,
-                                        brightness,
+                                        with(LocalDensity.current) { videoBlurRadius.toPx() },
+                                        videoSaturation,
+                                        videoBrightness,
                                     )
-                                val blurPx = with(LocalDensity.current) { blurRadius.toPx() }
-                                val colorFilter = rememberBackdropColorFilter(saturation, brightness)
+                                val showAnimatedCanvasBackdrop =
+                                    !lyricsVideoBackdrop && lyricsBackdropMode == "AUTO" && renderAnimatedCover
+                                val isVideoActive = lyricsVideoBackdrop || (showAnimatedCanvasBackdrop && animatedCoverReady)
+                                val activeDarkness = if (isVideoActive) videoDarkness else coverDarkness
+                                val activeOpacity = if (isVideoActive) videoOpacity else coverOpacity
+
                                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                                    Box(Modifier.fillMaxSize().alpha(opacity)) {
+                                    Box(Modifier.fillMaxSize().alpha(coverOpacity)) {
                                         currentSong?.displayThumbnail?.let { thumbnail ->
                                             BlurredArtworkBackground(
                                                 url = thumbnail,
-                                                modifier = Modifier.fillMaxSize().graphicsLayer { this.colorFilter = colorFilter },
-                                                blurRadiusPx = blurPx,
+                                                modifier = Modifier.fillMaxSize().graphicsLayer { this.colorFilter = coverColorFilter },
+                                                blurRadiusPx = coverBlurPx,
                                                 crossfade = true,
                                             )
                                         }
-                                        CompositionLocalProvider(LocalPlayerBackdropTreatment provides videoTreatment) {
-                                            if (lyricsVideoBackdrop) {
-                                                platform.MusicVideoSurface(
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    cornerRadius = 0.dp,
-                                                    fillContainer = true,
-                                                    showControls = false,
-                                                    onFullscreenClick = null,
-                                                    showPlaceholder = false,
-                                                )
-                                            } else if (lyricsBackdropMode == "AUTO" && renderAnimatedCover) {
-                                                canvasLayers.Render(
-                                                    current = currentCanvasLayer,
-                                                    playing = isPlaying,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
-                                                )
+                                    }
+                                    if (lyricsVideoBackdrop || showAnimatedCanvasBackdrop) {
+                                        Box(Modifier.fillMaxSize().alpha(videoOpacity)) {
+                                            CompositionLocalProvider(LocalPlayerBackdropTreatment provides videoTreatment) {
+                                                if (lyricsVideoBackdrop) {
+                                                    platform.MusicVideoSurface(
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        cornerRadius = 0.dp,
+                                                        fillContainer = true,
+                                                        showControls = false,
+                                                        onFullscreenClick = null,
+                                                        showPlaceholder = false,
+                                                    )
+                                                } else {
+                                                    canvasLayers.Render(
+                                                        current = currentCanvasLayer,
+                                                        playing = isPlaying,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = darkness)))
+                                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = activeDarkness)))
                                     LyricsContrastScrim(
                                         backgroundColors =
                                             listOf(
-                                                if (lyricsVideoBackdrop) {
+                                                if (isVideoActive) {
                                                     Color.White
-                                                        .copy(alpha = opacity * (1f - darkness))
+                                                        .copy(alpha = activeOpacity * (1f - activeDarkness))
                                                         .compositeOver(Color.Black)
                                                 } else {
                                                     Color.Black
                                                 },
                                             ),
-                                        artworkUrl = currentSong?.displayThumbnail.takeUnless { lyricsVideoBackdrop },
-                                        artworkScrimAlpha = darkness,
+                                        artworkUrl = currentSong?.displayThumbnail.takeUnless { isVideoActive },
+                                        artworkScrimAlpha = activeDarkness,
                                         artworkWhiteAlpha = 0f,
                                         isLiquid = false,
                                         visible = true,

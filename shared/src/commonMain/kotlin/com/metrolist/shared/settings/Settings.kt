@@ -157,6 +157,11 @@ import com.metrolist.shared.constants.LyricsOpenRouterOAuthKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthSessionKey
 import com.metrolist.shared.constants.LyricsPlusLighterKey
 import com.metrolist.shared.constants.LyricsProgressiveBlurKey
+import com.metrolist.shared.constants.LyricsBackdropVideoBrightnessKey
+import com.metrolist.shared.constants.LyricsBackdropVideoBlurEnabledKey
+import com.metrolist.shared.constants.LyricsBackdropVideoDarknessKey
+import com.metrolist.shared.constants.LyricsBackdropVideoOpacityKey
+import com.metrolist.shared.constants.LyricsBackdropVideoSaturationKey
 import com.metrolist.shared.constants.LyricsShareImageStyleKey
 import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
@@ -581,12 +586,17 @@ class Settings(
     var instagramLyricsAnimations by preference(true)
     var lyricsBackdropMode by preference("AUTO")
     var lyricsBackdropBlurEnabled by preference(true)
-    var lyricsBackdropVideoBlur by preference(35f)
+    var lyricsBackdropBlur by preference(35f)
     var lyricsBackdropSaturation by preference(100f)
     var lyricsBackdropBrightness by preference(100f)
-    var lyricsBackdropBlur by preference(35f)
     var lyricsBackdropDarkness by preference(45f)
     var lyricsBackdropOpacity by preference(100f)
+    var lyricsBackdropVideoBlurEnabled by preference(LyricsBackdropVideoBlurEnabledKey, true)
+    var lyricsBackdropVideoBlur by preference(35f)
+    var lyricsBackdropVideoSaturation by preference(LyricsBackdropVideoSaturationKey, 100f)
+    var lyricsBackdropVideoBrightness by preference(LyricsBackdropVideoBrightnessKey, 100f)
+    var lyricsBackdropVideoDarkness by preference(LyricsBackdropVideoDarknessKey, 45f)
+    var lyricsBackdropVideoOpacity by preference(LyricsBackdropVideoOpacityKey, 100f)
     var lyricsTextSize by preference(36f)
     var lyricsLineSpacing by preference(1.3f)
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)

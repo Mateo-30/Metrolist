@@ -3060,5 +3060,12 @@
     <string name="mateop_position_center">Centro</string>
     <string name="mateop_position_top">Arriba</string>
     <string name="mateop_vertical_placement">Posición vertical</string>
+    <string name="mateop_artwork_background_group">Fondo de portada</string>
+    <string name="mateop_video_background_group">Fondo de video</string>
     <string name="mateop_video_blur">Desenfoque del video</string>
+    <string name="mateop_video_blur_enabled">Activar desenfoque del video</string>
+    <string name="mateop_video_brightness">Brillo del video</string>
+    <string name="mateop_video_darkness">Oscurecimiento del video</string>
+    <string name="mateop_video_opacity">Opacidad del video</string>
+    <string name="mateop_video_saturation">Saturación del video</string>
 </resources>
