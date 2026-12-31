@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.isLiquidGlassDark
 import com.metrolist.shared.ui.components.liquidGlassBorder
 import com.metrolist.shared.ui.components.liquidGlassContainerColor
+import com.metrolist.shared.ui.components.liquidGlassIndicatorBorder
 import com.metrolist.shared.ui.components.liquidGlassIndicatorColor
 import com.metrolist.shared.ui.components.liquidGlassSheen
 
@@ -236,7 +238,15 @@ private fun <T> FloatingNavigationItem(
                 .height(FloatingItemHeight)
                 .clip(CircleShape)
                 .background(indicator)
-                .focusOutline(CircleShape)
+                .then(
+                    if (liquidGlass && selected) {
+                        Modifier
+                            .border(liquidGlassIndicatorBorder(isDark), CircleShape)
+                            .liquidGlassSheen(isDark, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ).focusOutline(CircleShape)
                 .selectable(
                     selected = selected,
                     onClick = onClick,

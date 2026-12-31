@@ -640,6 +640,16 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             description = stringResource(Res.string.mateop_liquid_glass_description),
             checked = settings.mateopLiquidGlass,
         ) { settings.mateopLiquidGlass = it }
+        slider(
+            id = "mateopLiquidGlassIntensity",
+            title = stringResource(Res.string.mateop_liquid_glass_intensity),
+            value = settings.mateopLiquidGlassIntensity,
+            valueLabel = mateopPercent(settings.mateopLiquidGlassIntensity.roundToInt()),
+            valueFormatter = { mateopPercent(it.roundToInt()) },
+            range = 0f..100f,
+            steps = 99,
+            enabled = settings.mateopLiquidGlass,
+        ) { settings.mateopLiquidGlassIntensity = it.roundToInt().toFloat() }
     }
     group("mateopMainLyrics", stringResource(Res.string.mateop_main_player)) {
         switch(
@@ -928,6 +938,7 @@ private fun SettingsPageRegistryBuilder.registerMateopControls(lyricsPositionCho
             settings.mateopMiniLyricsSpeed = settings.defaultValue(settings::mateopMiniLyricsSpeed)
             settings.mateopPlayerLyrics = settings.defaultValue(settings::mateopPlayerLyrics)
             settings.mateopLiquidGlass = settings.defaultValue(settings::mateopLiquidGlass)
+            settings.mateopLiquidGlassIntensity = settings.defaultValue(settings::mateopLiquidGlassIntensity)
             settings.mateopLyricsStyle = settings.defaultValue(settings::mateopLyricsStyle)
             settings.mateopLyricsColor = settings.defaultValue(settings::mateopLyricsColor)
             settings.mateopLyricsBrightness = settings.defaultValue(settings::mateopLyricsBrightness)

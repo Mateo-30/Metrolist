@@ -6038,6 +6038,7 @@
     <string name="mateop_style_group">Interface style</string>
     <string name="mateop_liquid_glass">Liquid Glass style</string>
     <string name="mateop_liquid_glass_description">Translucent floating glass bars and mini player inside the app</string>
+    <string name="mateop_liquid_glass_intensity">Glass frost intensity</string>
     <string name="mateop_mini_group">Mini player</string>
     <string name="mateop_reset_group">Restore defaults</string>
     <string name="settings_number_sp">%1$d sp</string>

@@ -649,8 +649,10 @@ internal fun MiniPlayerCard(
     val nextLabel = stringResource(Res.string.next)
     val isTv = LocalIsTv.current
     val artworkUrl = currentSong.previewThumbnailUrl
-    val useBlurMiniPlayer = false
-    val useGradientMiniPlayer = artworkUrl != null
+    val liquidGlass = Settings.shared.mateopLiquidGlass && !useDesktopLayout
+    val isDark = isLiquidGlassDark()
+    val useBlurMiniPlayer = liquidGlass && artworkUrl != null
+    val useGradientMiniPlayer = artworkUrl != null && !useBlurMiniPlayer
     val useSolidBlackMiniPlayer = artworkUrl == null
     val context = LocalContext.current
     var gradientColors by remember(artworkUrl) { mutableStateOf<List<Color>>(emptyList()) }
@@ -668,8 +670,6 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val liquidGlass = Settings.shared.mateopLiquidGlass && !useDesktopLayout
-    val isDark = isLiquidGlassDark()
     val backgroundColor =
         when {
             liquidGlass -> liquidGlassContainerColor(if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer, isDark)
@@ -771,6 +771,8 @@ internal fun MiniPlayerCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (useBlurMiniPlayer) {
+                val frostScrimAlpha =
+                    0.22f + (Settings.shared.mateopLiquidGlassIntensity.coerceIn(0f, 100f) / 100f) * 0.40f
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
                         url = artworkUrl,
@@ -793,9 +795,8 @@ internal fun MiniPlayerCard(
                     modifier =
                         Modifier
                             .matchParentSize()
-                            .background(
-                                Color.Black.copy(alpha = 0.45f),
-                            ),
+                            .background(Color.Black.copy(alpha = frostScrimAlpha))
+                            .liquidGlassSheen(isDark),
                 )
             }
 

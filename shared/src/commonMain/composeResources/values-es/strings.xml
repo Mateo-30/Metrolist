@@ -3071,4 +3071,5 @@
     <string name="mateop_style_group">Estilo de la interfaz</string>
     <string name="mateop_liquid_glass">Estilo Liquid Glass</string>
     <string name="mateop_liquid_glass_description">Barras flotantes y minirreproductor translúcidos dentro de la app</string>
+    <string name="mateop_liquid_glass_intensity">Intensidad del cristal esmerilado</string>
 </resources>

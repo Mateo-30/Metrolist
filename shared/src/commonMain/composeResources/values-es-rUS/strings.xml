@@ -2976,6 +2976,7 @@
     <string name="mateop_style_group">Estilo de la interfaz</string>
     <string name="mateop_liquid_glass">Estilo Liquid Glass</string>
     <string name="mateop_liquid_glass_description">Barras flotantes y minirreproductor translúcidos dentro de la app</string>
+    <string name="mateop_liquid_glass_intensity">Intensidad del cristal esmerilado</string>
     <string name="mateop_mini_group">Minirreproductor</string>
     <string name="mateop_reset_group">Restablecer valores predeterminados</string>
     <string name="settings_number_sp">%1$d sp</string>

@@ -165,6 +165,7 @@ import com.metrolist.shared.constants.LyricsBackdropVideoSaturationKey
 import com.metrolist.shared.constants.LyricsShareImageStyleKey
 import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
+import com.metrolist.shared.constants.MateopLiquidGlassIntensityKey
 import com.metrolist.shared.constants.MateopLiquidGlassKey
 import com.metrolist.shared.constants.MateopMiniLyricsBrightnessKey
 import com.metrolist.shared.constants.MateopMiniLyricsKey
@@ -575,6 +576,7 @@ class Settings(
     var lyricsAnimationStyle by preference("Apple")
     var mateopPlayerLyrics by preference(true)
     var mateopLiquidGlass by preference(MateopLiquidGlassKey, false)
+    var mateopLiquidGlassIntensity by preference(MateopLiquidGlassIntensityKey, 55f)
     var mateopLyricsStyle by preference("HYBRID")
     var mateopMiniLyrics by preference(MateopMiniLyricsKey, true)
     var mateopMiniLyricsSize by preference(MateopMiniLyricsSizeKey, 13f)
