@@ -140,6 +140,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
     val availablePages =
         customPages +
             setOf(
+                SettingsPageId.MATEOP30,
                 SettingsPageId.FONTS,
                 SettingsPageId.HIDDEN_HOME_ITEMS,
                 SettingsPageId.HIDDEN_LIBRARY_ITEMS,

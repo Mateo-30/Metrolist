@@ -129,6 +129,9 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.VintagePlayerControls
 import com.metrolist.shared.ui.components.VintagePlayerControlsText
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.isLiquidGlassDark
+import com.metrolist.shared.ui.components.liquidGlassContainerColor
+import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
@@ -562,12 +565,20 @@ fun StandardBottomPlayer(
     val windowWidth = LocalWindowInfo.current.containerSize.width
     val width = with(LocalDensity.current) { windowWidth.toDp() }
 
+    val liquidGlass = Settings.shared.mateopLiquidGlass
+    val isDark = isLiquidGlassDark()
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .cursorContextMenu(playerMenu)
-                .background(colorScheme.surfaceContainer),
+                .background(
+                    if (liquidGlass) {
+                        liquidGlassContainerColor(colorScheme.surfaceContainer, isDark)
+                    } else {
+                        colorScheme.surfaceContainer
+                    },
+                ).then(if (liquidGlass) Modifier.liquidGlassSheen(isDark) else Modifier),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             StandardPlayerProgress(colorScheme)

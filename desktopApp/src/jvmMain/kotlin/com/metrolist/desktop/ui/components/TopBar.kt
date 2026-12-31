@@ -185,6 +185,10 @@ import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.PlayerControlColors
+import com.metrolist.shared.ui.components.isLiquidGlassDark
+import com.metrolist.shared.ui.components.liquidGlassBorder
+import com.metrolist.shared.ui.components.liquidGlassContainerColor
+import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -370,13 +374,21 @@ fun DesktopWindowScope.TopBarWithPlayer(
             },
         )
     val titlebarContent2: @Composable () -> Unit = {
-        val bgColor = colorScheme.surfaceContainer
+        val liquidGlass = Settings.shared.mateopLiquidGlass
+        val isDark = isLiquidGlassDark()
+        val bgColor =
+            if (liquidGlass) {
+                liquidGlassContainerColor(colorScheme.surfaceContainer, isDark)
+            } else {
+                colorScheme.surfaceContainer
+            }
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .height(DesktopTitleBarHeight)
                     .background(bgColor)
+                    .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark) else Modifier)
                     .windowInsetsPadding(LocalCaptionBarInsets.current.only(WindowInsetsSides.Right))
                     .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1014,12 +1026,23 @@ fun M3ExpressiveSearchBar(
                 },
         contentAlignment = Alignment.Center,
     ) {
+        val searchLiquidGlass = Settings.shared.mateopLiquidGlass
+        val searchDark = isLiquidGlassDark()
         Surface(
             shape = SearchBarDefaults.inputFieldShape,
-            color = searchBarColors.containerColor,
+            color =
+                if (searchLiquidGlass) {
+                    liquidGlassContainerColor(searchBarColors.containerColor, searchDark)
+                } else {
+                    searchBarColors.containerColor
+                },
+            border = if (searchLiquidGlass) liquidGlassBorder(searchDark) else null,
             tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth(),
+            shadowElevation = if (searchLiquidGlass) 4.dp else 0.dp,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (searchLiquidGlass) Modifier.liquidGlassSheen(searchDark, SearchBarDefaults.inputFieldShape) else Modifier),
         ) {
             androidx.compose.foundation.text.BasicTextField(
                 state = textFieldState,

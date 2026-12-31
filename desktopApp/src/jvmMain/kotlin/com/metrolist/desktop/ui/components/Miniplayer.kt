@@ -138,6 +138,10 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ArtistSubtitle
 import com.metrolist.shared.ui.components.MetadataLink
+import com.metrolist.shared.ui.components.isLiquidGlassDark
+import com.metrolist.shared.ui.components.liquidGlassBorder
+import com.metrolist.shared.ui.components.liquidGlassContainerColor
+import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.lyrics.contextLyricsText
 import com.metrolist.shared.ui.components.lyrics.rememberLyricsLineSyncState
 import com.metrolist.shared.ui.components.playbackMarquee
@@ -361,13 +365,21 @@ private fun StandardMiniplayer(
     onLyricBoundsChanged: (Rect?) -> Unit = {},
 ) {
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
+    val liquidGlass = Settings.shared.mateopLiquidGlass
+    val isDark = isLiquidGlassDark()
+    val baseColor = if (isNightMode) Color.Black else colorScheme.surfaceContainerHigh
     Surface(
         modifier =
             Modifier
                 .fillMaxSize(),
         shape = RoundedCornerShape(if (transparentWindow) 16.dp else 0.dp),
-        color = if (isNightMode) Color.Black else colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        color = if (liquidGlass) liquidGlassContainerColor(baseColor, isDark) else baseColor,
+        border =
+            if (liquidGlass) {
+                liquidGlassBorder(isDark)
+            } else {
+                BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.3f))
+            },
         tonalElevation = 0.dp,
     ) {
         BoxWithConstraints(
@@ -375,6 +387,7 @@ private fun StandardMiniplayer(
                 Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(16.dp))
+                    .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark) else Modifier)
                     .padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
