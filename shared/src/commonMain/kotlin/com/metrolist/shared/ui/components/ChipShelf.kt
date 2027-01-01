@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
@@ -140,23 +141,43 @@ fun ExpressiveFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val liquidGlass = Settings.shared.mateopLiquidGlass
+    val isDark = isLiquidGlassDark()
+    val chipShape = ToggleButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight).shape
     ToggleButton(
         checked = selected,
         onCheckedChange = { onClick() },
         enabled = enabled,
         shapes = ToggleButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
+        border =
+            if (liquidGlass) {
+                if (selected) liquidGlassIndicatorBorder(isDark) else liquidGlassBorder(isDark)
+            } else {
+                null
+            },
         colors =
             ToggleButtonDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor =
+                    if (liquidGlass) {
+                        liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainer, isDark)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                checkedContainerColor =
+                    if (liquidGlass) {
+                        liquidGlassIndicatorColor(MaterialTheme.colorScheme.primaryContainer, isDark)
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
                 checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ),
         contentPadding = ButtonDefaults.ExtraSmallContentPadding,
         modifier =
             modifier
                 .height(ButtonDefaults.ExtraSmallContainerHeight)
-                .tvFocusHighlight(ToggleButtonDefaults.shape)
+                .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, chipShape) else Modifier)
+                .tvFocusHighlight(chipShape)
                 .semantics { this.selected = selected },
     ) {
         label()

@@ -307,11 +307,14 @@ import com.metrolist.shared.ui.components.PlaylistSaveFeedback
 import com.metrolist.shared.ui.components.PlaylistSnackbarHost
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
+import com.metrolist.shared.ui.components.liquidGlassBackdropSource
 import com.metrolist.shared.ui.components.lyrics.LocalMateopLyricsClock
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.lyrics.rememberSmoothLyricsPositionState
 import com.metrolist.shared.ui.components.rememberBottomSheetState
+import com.metrolist.shared.ui.components.rememberLiquidGlassBackdrop
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayerHeight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -1268,9 +1271,11 @@ fun MetrolistApp(
                             } else {
                                 null
                             }
+                        val liquidGlassBackdrop = rememberLiquidGlassBackdrop()
                         CompositionLocalProvider(
                             LocalContentObscured provides contentObscured,
                             LocalFloatingNavBar provides useFloatingNavBar,
+                            LocalLiquidGlassBackdrop provides liquidGlassBackdrop,
                             LocalPlayerExpanded provides isPlayerExpanded,
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalImmersiveContent provides immersiveContent,
@@ -1549,7 +1554,15 @@ fun MetrolistApp(
                                         Box(
                                             Modifier
                                                 .fillMaxSize()
-                                                .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+                                                .then(
+                                                    if (Settings.shared.mateopLiquidGlass) {
+                                                        Modifier
+                                                            .liquidGlassBackdropSource(liquidGlassBackdrop, enabled = true)
+                                                            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ).consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                         ) {
                                             Box(
                                                 modifier =

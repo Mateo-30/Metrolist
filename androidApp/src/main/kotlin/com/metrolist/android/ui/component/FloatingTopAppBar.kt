@@ -9,6 +9,7 @@ package com.metrolist.android.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,15 +33,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.isLiquidGlassDark
 import com.metrolist.shared.ui.components.liquidGlassBorder
 import com.metrolist.shared.ui.components.liquidGlassContainerColor
-import com.metrolist.shared.ui.components.liquidGlassSheen
+import com.metrolist.shared.ui.components.liquidGlassIntensityFraction
+import com.metrolist.shared.ui.components.liquidGlassSurface
 
 private val FloatingBarElementSize = 48.dp
 private val FloatingBarElementShadow = 4.dp
@@ -50,21 +55,31 @@ private val FloatingBarElementShadow = 4.dp
 fun Modifier.floatingBarCircle(): Modifier {
     val liquidGlass = Settings.shared.mateopLiquidGlass
     val isDark = isLiquidGlassDark()
+    val intensity = liquidGlassIntensityFraction()
+    val backdrop = LocalLiquidGlassBackdrop.current
+    val useLiveGlass = liquidGlass && backdrop?.isSupported == true
+    val rawSurface = MaterialTheme.colorScheme.surfaceContainerHigh
     val color =
-        if (liquidGlass) {
-            liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh, isDark)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+        when {
+            useLiveGlass -> Color.Transparent
+            liquidGlass -> liquidGlassContainerColor(rawSurface, isDark, intensity)
+            else -> rawSurface
         }
+    val tint = if (useLiveGlass) rawSurface.copy(alpha = (0.14f + intensity * 0.24f).coerceIn(0.10f, 0.42f)) else null
     return this
         .size(FloatingBarElementSize)
-        .shadow(if (liquidGlass) 8.dp else FloatingBarElementShadow, CircleShape)
+        .shadow(if (liquidGlass) 10.dp else FloatingBarElementShadow, CircleShape)
         .background(color, CircleShape)
         .then(
             if (liquidGlass) {
                 Modifier
-                    .border(liquidGlassBorder(isDark), CircleShape)
-                    .liquidGlassSheen(isDark, CircleShape)
+                    .liquidGlassSurface(
+                        shape = CircleShape,
+                        backdrop = backdrop,
+                        isDark = isDark,
+                        intensity = intensity,
+                        tint = tint,
+                    ).border(liquidGlassBorder(isDark), CircleShape)
             } else {
                 Modifier
             },
@@ -85,23 +100,36 @@ fun TopBarIconButton(
     if (floating) {
         val liquidGlass = Settings.shared.mateopLiquidGlass
         val isDark = isLiquidGlassDark()
+        val intensity = liquidGlassIntensityFraction()
+        val backdrop = LocalLiquidGlassBackdrop.current
+        val useLiveGlass = liquidGlass && backdrop?.isSupported == true
+        val rawSurface = MaterialTheme.colorScheme.surfaceContainerHigh
+        val interactionSource = remember { MutableInteractionSource() }
         val container =
-            if (liquidGlass) {
-                liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh, isDark)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
+            when {
+                useLiveGlass -> Color.Transparent
+                liquidGlass -> liquidGlassContainerColor(rawSurface, isDark, intensity)
+                else -> rawSurface
             }
+        val tint = if (useLiveGlass) rawSurface.copy(alpha = (0.14f + intensity * 0.24f).coerceIn(0.10f, 0.42f)) else null
         FilledTonalIconButton(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier =
                 modifier
                     .size(FloatingBarElementSize)
-                    .shadow(if (liquidGlass) 8.dp else FloatingBarElementShadow, CircleShape)
+                    .shadow(if (liquidGlass) 10.dp else FloatingBarElementShadow, CircleShape)
                     .then(
                         if (liquidGlass) {
                             Modifier
-                                .border(liquidGlassBorder(isDark), CircleShape)
-                                .liquidGlassSheen(isDark, CircleShape)
+                                .liquidGlassSurface(
+                                    shape = CircleShape,
+                                    backdrop = backdrop,
+                                    isDark = isDark,
+                                    intensity = intensity,
+                                    tint = tint,
+                                    interactionSource = interactionSource,
+                                ).border(liquidGlassBorder(isDark), CircleShape)
                         } else {
                             Modifier
                         },
@@ -137,12 +165,17 @@ fun FloatingTopAppBar(
 ) {
     val liquidGlass = Settings.shared.mateopLiquidGlass
     val isDark = isLiquidGlassDark()
+    val intensity = liquidGlassIntensityFraction()
+    val backdrop = LocalLiquidGlassBackdrop.current
+    val useLiveGlass = liquidGlass && backdrop?.isSupported == true
+    val rawSurface = MaterialTheme.colorScheme.surfaceContainerHigh
     val pillColor =
-        if (liquidGlass) {
-            liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh, isDark)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+        when {
+            useLiveGlass -> Color.Transparent
+            liquidGlass -> liquidGlassContainerColor(rawSurface, isDark, intensity)
+            else -> rawSurface
         }
+    val tint = if (useLiveGlass) rawSurface.copy(alpha = (0.14f + intensity * 0.24f).coerceIn(0.10f, 0.42f)) else null
     Row(
         modifier =
             modifier
@@ -157,14 +190,25 @@ fun FloatingTopAppBar(
             shape = CircleShape,
             color = pillColor,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = if (liquidGlass) 8.dp else FloatingBarElementShadow,
+            shadowElevation = if (liquidGlass) 10.dp else FloatingBarElementShadow,
             border = if (liquidGlass) liquidGlassBorder(isDark) else null,
         ) {
             Row(
                 modifier =
                     Modifier
-                        .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, CircleShape) else Modifier)
-                        .padding(horizontal = 20.dp),
+                        .then(
+                            if (liquidGlass) {
+                                Modifier.liquidGlassSurface(
+                                    shape = CircleShape,
+                                    backdrop = backdrop,
+                                    isDark = isDark,
+                                    intensity = intensity,
+                                    tint = tint,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 title()

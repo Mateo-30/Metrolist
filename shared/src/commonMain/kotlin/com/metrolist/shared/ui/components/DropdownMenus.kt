@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.DropdownMenuPopup as MaterialDropdownMenuPopup
@@ -38,18 +40,25 @@ fun DropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val appearanceLocals = currentAppearanceLocals()
+    val liquidGlass = Settings.shared.mateopLiquidGlass
+    val isDark = isLiquidGlassDark()
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, shape) else Modifier),
         offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,
-        containerColor = containerColor,
-        tonalElevation = tonalElevation,
-        shadowElevation = shadowElevation,
-        border = border,
+        containerColor =
+            if (liquidGlass) {
+                containerColor.copy(alpha = (0.76f + liquidGlassIntensityFraction() * 0.16f).coerceIn(0.74f, 0.92f))
+            } else {
+                containerColor
+            },
+        tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
+        shadowElevation = if (liquidGlass) 12.dp else shadowElevation,
+        border = border ?: if (liquidGlass) liquidGlassBorder(isDark) else null,
     ) {
         CompositionLocalProvider(*appearanceLocals) { content() }
     }

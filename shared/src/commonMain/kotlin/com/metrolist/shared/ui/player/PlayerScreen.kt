@@ -34,6 +34,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -244,6 +245,9 @@ import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import com.metrolist.shared.ui.components.hasPreviousTrack
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLightPlayerAppTheme
+import com.metrolist.shared.ui.components.isLiquidGlassDark
+import com.metrolist.shared.ui.components.liquidGlassBorder
+import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.lyrics.LocalCompactPlayerLyrics
 import com.metrolist.shared.ui.components.lyrics.LocalMateopLyricsClock
 import com.metrolist.shared.ui.components.lyrics.LyricsContrastScrim
@@ -2371,6 +2375,8 @@ fun PlayerScreen(
                                                         }
                                                     }
 
+                                                    val topLiquidGlass = Settings.shared.mateopLiquidGlass
+                                                    val topIsDark = isLiquidGlassDark()
                                                     FilledIconButton(
                                                         onClick = {
                                                             hapticManager.perform(HapticEvent.PRESS)
@@ -2387,6 +2393,14 @@ fun PlayerScreen(
                                                                 .align(Alignment.CenterStart)
                                                                 .size(36.dp)
                                                                 .then(
+                                                                    if (topLiquidGlass) {
+                                                                        Modifier
+                                                                            .border(liquidGlassBorder(topIsDark), CircleShape)
+                                                                            .liquidGlassSheen(topIsDark, CircleShape)
+                                                                    } else {
+                                                                        Modifier
+                                                                    },
+                                                                ).then(
                                                                     if (useLightClassicActionColors) {
                                                                         Modifier
                                                                     } else {
@@ -2436,6 +2450,14 @@ fun PlayerScreen(
                                                                     Modifier
                                                                         .size(36.dp)
                                                                         .then(
+                                                                            if (topLiquidGlass) {
+                                                                                Modifier
+                                                                                    .border(liquidGlassBorder(topIsDark), CircleShape)
+                                                                                    .liquidGlassSheen(topIsDark, CircleShape)
+                                                                            } else {
+                                                                                Modifier
+                                                                            },
+                                                                        ).then(
                                                                             if (useLightClassicActionColors) {
                                                                                 Modifier
                                                                             } else {

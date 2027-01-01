@@ -8,6 +8,7 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -62,10 +63,14 @@ import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.playback.SleepTimerState
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerConnectedButtonGroup
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
+import com.metrolist.shared.ui.components.isLiquidGlassDark
+import com.metrolist.shared.ui.components.liquidGlassBorder
+import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.playerControlBlend
 import com.metrolist.shared.ui.components.playerControlContentColor
 import com.metrolist.shared.ui.components.playerInactiveControlContainerColor
@@ -159,6 +164,8 @@ internal fun PlayerBottomControls(
                 Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
             }
         }
+        val liquidGlass = Settings.shared.mateopLiquidGlass
+        val isDark = isLiquidGlassDark()
         Row(
             modifier =
                 Modifier
@@ -178,7 +185,15 @@ internal fun PlayerBottomControls(
                     modifier =
                         Modifier
                             .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
+                            .then(
+                                if (liquidGlass) {
+                                    Modifier
+                                        .border(liquidGlassBorder(isDark), CircleShape)
+                                        .liquidGlassSheen(isDark, CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            ).focusedPlayerBorder(CircleShape)
                             .playerControlBlend(),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
@@ -302,7 +317,15 @@ internal fun PlayerBottomControls(
                     modifier =
                         Modifier
                             .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
+                            .then(
+                                if (liquidGlass) {
+                                    Modifier
+                                        .border(liquidGlassBorder(isDark), CircleShape)
+                                        .liquidGlassSheen(isDark, CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            ).focusedPlayerBorder(CircleShape)
                             .navigationPopupSource()
                             .playerControlBlend(),
                     colors =

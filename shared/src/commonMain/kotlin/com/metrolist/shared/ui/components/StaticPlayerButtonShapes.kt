@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.player.asStaticShape
 
 internal fun ToggleButtonShapes.withStaticCorners(): ToggleButtonShapes =
@@ -74,13 +75,26 @@ fun PlayerGroupToggleButton(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val liquidGlass = Settings.shared.mateopLiquidGlass
+    val isDark = isLiquidGlassDark()
+    val shapes = playerGroupButtonShapes(leading, trailing)
+    val activeShape = if (checked) shapes.checkedShape else shapes.shape
     ToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
         // A fixed height: the button's 40dp minimum would overflow a shorter group and be clipped by the blend layer.
-        modifier = modifier.height(height),
+        modifier =
+            modifier
+                .height(height)
+                .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, activeShape) else Modifier),
         enabled = enabled,
-        shapes = playerGroupButtonShapes(leading, trailing),
+        shapes = shapes,
+        border =
+            if (liquidGlass) {
+                if (checked) liquidGlassIndicatorBorder(isDark) else liquidGlassBorder(isDark)
+            } else {
+                null
+            },
         colors =
             ToggleButtonDefaults.colors(
                 containerColor = playerInactiveControlContainerColor(),

@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -428,6 +429,8 @@ fun PlayerPrimaryControls(
     val loadingText = stringResource(Res.string.loading)
 
     val gap = if (isCompact) 6.dp else 8.dp
+    val liquidGlass = Settings.shared.mateopLiquidGlass
+    val isDark = isLiquidGlassDark()
     val buttons: @Composable (Int) -> Unit =
         { restingPlayWidth ->
             PlayerPrimaryControlButton(
@@ -447,10 +450,12 @@ fun PlayerPrimaryControls(
                             },
                         contentColor = sideButtonContentColor,
                     ),
+                border = if (liquidGlass) liquidGlassBorder(isDark) else null,
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 modifier =
                     Modifier
                         .height(effectiveSideButtonHeight)
+                        .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, sideShape) else Modifier)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .tvFocusHighlight(sideShape, scale = 1f)
                         .playerControlBlend(),
@@ -480,10 +485,12 @@ fun PlayerPrimaryControls(
                                 centerButtonContentColor
                             },
                     ),
+                border = if (liquidGlass) liquidGlassIndicatorBorder(isDark) else null,
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 modifier =
                     Modifier
                         .height(buttonHeight)
+                        .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, playShape) else Modifier)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .tvFocusHighlight(playShape, scale = 1f, color = centerButtonContentColor)
                         .then(
@@ -539,10 +546,12 @@ fun PlayerPrimaryControls(
                             },
                         contentColor = sideButtonContentColor,
                     ),
+                border = if (liquidGlass) liquidGlassBorder(isDark) else null,
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 modifier =
                     Modifier
                         .height(effectiveSideButtonHeight)
+                        .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, sideShape) else Modifier)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .tvFocusHighlight(sideShape, scale = 1f)
                         .playerControlBlend(),
@@ -696,6 +705,7 @@ private fun PlayerPrimaryControlButton(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    border: BorderStroke? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val configuration = LocalRippleConfiguration.current
@@ -709,6 +719,7 @@ private fun PlayerPrimaryControlButton(
             shapes = shapes,
             interactionSource = interactionSource,
             colors = colors,
+            border = border,
             contentPadding = contentPadding,
             modifier = modifier,
             enabled = enabled,

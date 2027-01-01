@@ -157,6 +157,8 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.isLiquidGlassDark
 import com.metrolist.shared.ui.components.liquidGlassBorder
 import com.metrolist.shared.ui.components.liquidGlassContainerColor
+import com.metrolist.shared.ui.components.liquidGlassIntensityFraction
+import com.metrolist.shared.ui.components.liquidGlassShaderLayer
 import com.metrolist.shared.ui.components.liquidGlassSheen
 import com.metrolist.shared.ui.components.lyrics.CompactMateopLyrics
 import com.metrolist.shared.ui.components.lyrics.LocalMateopLyricsClock
@@ -771,12 +773,29 @@ internal fun MiniPlayerCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (useBlurMiniPlayer) {
-                val frostScrimAlpha =
-                    0.22f + (Settings.shared.mateopLiquidGlassIntensity.coerceIn(0f, 100f) / 100f) * 0.40f
+                val intensity = liquidGlassIntensityFraction()
+                val glassShape = RoundedCornerShape(cornerRadius)
+                val frostScrimAlpha = 0.14f + intensity * 0.24f
+                val artworkLayerBlurPx =
+                    if (supportsNativeBlur()) {
+                        with(LocalDensity.current) { (10.dp + 18.dp * intensity).toPx() }
+                    } else {
+                        0f
+                    }
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
                         url = artworkUrl,
-                        modifier = Modifier.matchParentSize(),
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .liquidGlassShaderLayer(
+                                    shape = glassShape,
+                                    isDark = true,
+                                    intensity = intensity,
+                                    tint = Color.Black.copy(alpha = frostScrimAlpha),
+                                    blurRadiusPx = 0f,
+                                    interactionSource = interactionSource,
+                                ),
                         blurRadiusPx = miniPlayerBlurRadiusPx,
                         crossfade = true,
                     )
@@ -787,17 +806,17 @@ internal fun MiniPlayerCard(
                         modifier =
                             Modifier
                                 .matchParentSize()
-                                .nativeBlurCompat(miniPlayerBlurRadiusPx),
+                                .liquidGlassShaderLayer(
+                                    shape = glassShape,
+                                    isDark = true,
+                                    intensity = intensity,
+                                    tint = Color.Black.copy(alpha = frostScrimAlpha),
+                                    blurRadiusPx = artworkLayerBlurPx,
+                                    interactionSource = interactionSource,
+                                ),
                         contentScale = ContentScale.Crop,
                     )
                 }
-                Box(
-                    modifier =
-                        Modifier
-                            .matchParentSize()
-                            .background(Color.Black.copy(alpha = frostScrimAlpha))
-                            .liquidGlassSheen(isDark),
-                )
             }
 
             if (useGradientMiniPlayer) {
@@ -818,7 +837,7 @@ internal fun MiniPlayerCard(
                         ).background(Color.Black.copy(alpha = if (liquidGlass) 0.24f else 0.15f))
                         .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark) else Modifier),
                 )
-            } else if (liquidGlass) {
+            } else if (liquidGlass && !useBlurMiniPlayer) {
                 Box(Modifier.matchParentSize().liquidGlassSheen(isDark))
             }
 

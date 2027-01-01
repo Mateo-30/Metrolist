@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -49,13 +50,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.isLiquidGlassDark
 import com.metrolist.shared.ui.components.liquidGlassBorder
 import com.metrolist.shared.ui.components.liquidGlassContainerColor
 import com.metrolist.shared.ui.components.liquidGlassIndicatorBorder
 import com.metrolist.shared.ui.components.liquidGlassIndicatorColor
+import com.metrolist.shared.ui.components.liquidGlassIntensityFraction
 import com.metrolist.shared.ui.components.liquidGlassSheen
+import com.metrolist.shared.ui.components.liquidGlassSurface
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -116,12 +120,22 @@ private fun <T> FloatingNavigationBar(
     val separateItem = items.firstOrNull { it.key == separateKey }
     val liquidGlass = Settings.shared.mateopLiquidGlass
     val isDark = isLiquidGlassDark()
+    val intensity = liquidGlassIntensityFraction()
+    val backdrop = LocalLiquidGlassBackdrop.current
+    val useLiveGlass = liquidGlass && backdrop?.isSupported == true
     val glassBorder = if (liquidGlass) liquidGlassBorder(isDark) else null
+    val rawSurface = MaterialTheme.colorScheme.surfaceContainer
     val baseContainerColor =
-        if (liquidGlass) {
-            liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainer, isDark)
+        when {
+            useLiveGlass -> Color.Transparent
+            liquidGlass -> liquidGlassContainerColor(rawSurface, isDark, intensity)
+            else -> rawSurface
+        }
+    val glassTint =
+        if (useLiveGlass) {
+            rawSurface.copy(alpha = (0.14f + intensity * 0.24f).coerceIn(0.10f, 0.42f))
         } else {
-            MaterialTheme.colorScheme.surfaceContainer
+            null
         }
 
     Row(
@@ -138,15 +152,26 @@ private fun <T> FloatingNavigationBar(
             shape = CircleShape,
             color = baseContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = if (liquidGlass) 10.dp else FloatingBarShadow,
+            shadowElevation = if (liquidGlass) 12.dp else FloatingBarShadow,
             border = glassBorder,
         ) {
             Row(
                 modifier =
                     Modifier
                         .wrapContentWidth()
-                        .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, CircleShape) else Modifier)
-                        .padding(horizontal = 8.dp),
+                        .then(
+                            if (liquidGlass) {
+                                Modifier.liquidGlassSurface(
+                                    shape = CircleShape,
+                                    backdrop = backdrop,
+                                    isDark = isDark,
+                                    intensity = intensity,
+                                    tint = glassTint,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ).padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -165,15 +190,26 @@ private fun <T> FloatingNavigationBar(
 
         if (separateItem != null) {
             val selected = separateItem.key == selectedKey
+            val searchInteraction = remember { MutableInteractionSource() }
+            val rawSearchColor =
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
             val targetContainer =
-                if (liquidGlass) {
+                when {
+                    useLiveGlass -> Color.Transparent
+                    liquidGlass && selected -> liquidGlassIndicatorColor(MaterialTheme.colorScheme.secondaryContainer, isDark)
+                    liquidGlass -> baseContainerColor
+                    else -> rawSearchColor
+                }
+            val searchTint =
+                if (useLiveGlass) {
                     if (selected) {
                         liquidGlassIndicatorColor(MaterialTheme.colorScheme.secondaryContainer, isDark)
+                            .copy(alpha = (0.30f + intensity * 0.24f).coerceIn(0.24f, 0.62f))
                     } else {
-                        baseContainerColor
+                        glassTint
                     }
                 } else {
-                    if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
+                    null
                 }
             val container by animateColorAsState(
                 targetContainer,
@@ -189,15 +225,29 @@ private fun <T> FloatingNavigationBar(
                 shape = CircleShape,
                 color = container,
                 contentColor = content,
-                shadowElevation = if (liquidGlass) 10.dp else FloatingBarShadow,
-                border = glassBorder,
+                shadowElevation = if (liquidGlass) 12.dp else FloatingBarShadow,
+                border = if (liquidGlass && selected) liquidGlassIndicatorBorder(isDark) else glassBorder,
+                interactionSource = searchInteraction,
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .then(if (liquidGlass) Modifier.liquidGlassSheen(isDark, CircleShape) else Modifier),
+                            .then(
+                                if (liquidGlass) {
+                                    Modifier.liquidGlassSurface(
+                                        shape = CircleShape,
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        intensity = intensity,
+                                        tint = searchTint,
+                                        interactionSource = searchInteraction,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 ) {
                     Icon(
                         imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,

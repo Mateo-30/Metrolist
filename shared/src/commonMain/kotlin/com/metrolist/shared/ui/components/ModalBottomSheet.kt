@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -56,6 +57,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.bottom_sheet_pane_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -176,6 +178,14 @@ fun ModalBottomSheet(
                             contentWindowInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                         ),
                     content = {
+                        val liquidGlass = Settings.shared.mateopLiquidGlass
+                        val isDark = isLiquidGlassDark()
+                        val sheetContainer =
+                            if (liquidGlass) {
+                                containerColor.copy(alpha = (0.78f + liquidGlassIntensityFraction() * 0.16f).coerceIn(0.76f, 0.94f))
+                            } else {
+                                containerColor
+                            }
                         Surface(
                             modifier =
                                 modifier
@@ -184,6 +194,14 @@ fun ModalBottomSheet(
                                     }.widthIn(max = sheetMaxWidth)
                                     .fillMaxWidth()
                                     .then(
+                                        if (liquidGlass) {
+                                            Modifier
+                                                .border(liquidGlassBorder(isDark), shape)
+                                                .liquidGlassSheen(isDark, shape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).then(
                                         if (gesturesEnabled) {
                                             Modifier
                                                 .nestedScroll(nestedScrollConnection)
@@ -218,9 +236,9 @@ fun ModalBottomSheet(
                                         }
                                     },
                             shape = shape,
-                            color = containerColor,
+                            color = sheetContainer,
                             contentColor = contentColor,
-                            tonalElevation = tonalElevation,
+                            tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
                         ) {
                             Column(
                                 Modifier
