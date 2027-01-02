@@ -1,0 +1,203 @@
+namespace blood_core
+
+priv fn copy_bytes_out(src: [u8], mut dst: [u8]) -> u32 {
+    let n = src.len()
+    let cap = dst.len()
+    let to_copy = if n < cap { n } else { cap }
+    for i in 0..to_copy {
+        dst[i] = src[i]
+    }
+    n.to_u32()
+}
+
+priv fn read_i64_le_slice(raw: [u8]) -> Vec<i64> {
+    let count = raw.len() / 8
+    let out: Vec<i64> = Vec.with_capacity(count)
+    for i in 0..count {
+        let base = i * 8
+        let v: u64 = raw[base].to_u64()
+            | (raw[base + 1].to_u64() << 8)
+            | (raw[base + 2].to_u64() << 16)
+            | (raw[base + 3].to_u64() << 24)
+            | (raw[base + 4].to_u64() << 32)
+            | (raw[base + 5].to_u64() << 40)
+            | (raw[base + 6].to_u64() << 48)
+            | (raw[base + 7].to_u64() << 56)
+        out.push(v.to_i64())
+    }
+    out
+}
+
+priv fn read_i32_le_slice(raw: [u8]) -> Vec<i32> {
+    let count = raw.len() / 4
+    let out: Vec<i32> = Vec.with_capacity(count)
+    for i in 0..count {
+        let base = i * 4
+        let v: u32 = raw[base].to_u32()
+            | (raw[base + 1].to_u32() << 8)
+            | (raw[base + 2].to_u32() << 16)
+            | (raw[base + 3].to_u32() << 24)
+        out.push(v.to_i32())
+    }
+    out
+}
+
+@export("bl_version")
+pub fn bl_version() -> u32 {
+    1
+}
+
+@export("bl_levenshtein_distance")
+pub fn bl_levenshtein_distance(a: [u8], b: [u8]) -> u32 {
+    let sa = std.text.from_utf8_slice(a) catch { Malformed { .. } => return 0 }
+    let sb = std.text.from_utf8_slice(b) catch { Malformed { .. } => return 0 }
+    levenshtein_distance(sa, sb).to_u32()
+}
+
+@export("bl_levenshtein_similarity")
+pub fn bl_levenshtein_similarity(a: [u8], b: [u8]) -> f64 {
+    let sa = std.text.from_utf8_slice(a) catch { Malformed { .. } => return 0.0 }
+    let sb = std.text.from_utf8_slice(b) catch { Malformed { .. } => return 0.0 }
+    levenshtein_similarity(sa, sb)
+}
+
+@export("bl_jaro_winkler")
+pub fn bl_jaro_winkler(a: [u8], b: [u8]) -> f64 {
+    let sa = std.text.from_utf8_slice(a) catch { Malformed { .. } => return 0.0 }
+    let sb = std.text.from_utf8_slice(b) catch { Malformed { .. } => return 0.0 }
+    jaro_winkler(sa, sb)
+}
+
+@export("bl_fuzzy_token_score")
+pub fn bl_fuzzy_token_score(query_tokens: [u8], title_tokens: [u8], threshold: f64) -> f64 {
+    let sq = std.text.from_utf8_slice(query_tokens) catch { Malformed { .. } => return 0.0 }
+    let st = std.text.from_utf8_slice(title_tokens) catch { Malformed { .. } => return 0.0 }
+    fuzzy_token_score(sq, st, threshold)
+}
+
+@export("bl_fuzzy_rank_indices")
+pub fn bl_fuzzy_rank_indices(
+    query: [u8],
+    candidates_nl: [u8],
+    min_score: f64,
+    max_results: u32,
+    mut out_indices_le: [u8],
+) -> u32 {
+    let sq = std.text.from_utf8_slice(query) catch { Malformed { .. } => return 0 }
+    let sc = std.text.from_utf8_slice(candidates_nl) catch { Malformed { .. } => return 0 }
+    let ranked = fuzzy_rank_indices(sq, sc, min_score, max_results.to_u64())
+    let buf = std.bytes.Bytes.with_capacity(ranked.len() * 4)
+    for i in 0..ranked.len() {
+        buf.push_u32_le(ranked[i].to_u32())
+    }
+    let bytes = buf.view_of()
+    let max_bytes = out_indices_le.len()
+    let count_out = if bytes.len() <= max_bytes { ranked.len() } else { max_bytes / 4 }
+    let to_copy = count_out * 4
+    for i in 0..to_copy {
+        out_indices_le[i] = bytes[i]
+    }
+    count_out.to_u32()
+}
+
+@export("bl_lrc_offset_ms")
+pub fn bl_lrc_offset_ms(text: [u8]) -> i64 {
+    let s = std.text.from_utf8_slice(text) catch { Malformed { .. } => return 0 }
+    lrc_offset_ms(s)
+}
+
+@export("bl_parse_timestamp_ms")
+pub fn bl_parse_timestamp_ms(raw: [u8]) -> i64 {
+    let s = std.text.from_utf8_slice(raw) catch { Malformed { .. } => return -1 }
+    parse_timestamp_ms(s)
+}
+
+@export("bl_combined_lyrics_offset_ms")
+pub fn bl_combined_lyrics_offset_ms(song_offset_ms: i32, global_offset_ms: i32) -> i32 {
+    combined_lyrics_offset_ms(song_offset_ms, global_offset_ms)
+}
+
+@export("bl_shift_timestamp_ms")
+pub fn bl_shift_timestamp_ms(time_ms: i64, offset_ms: i64) -> i64 {
+    shift_timestamp_ms(time_ms, offset_ms)
+}
+
+@export("bl_find_current_line_index")
+pub fn bl_find_current_line_index(line_times_le: [u8], position_ms: i64, look_ahead_ms: i64) -> i32 {
+    let times = read_i64_le_slice(line_times_le)
+    find_current_line_index(times, position_ms, look_ahead_ms)
+}
+
+@export("bl_compute_line_end_time")
+pub fn bl_compute_line_end_time(
+    line_time_ms: i64,
+    has_end: u8,
+    end_time_ms: i64,
+    has_words_end: u8,
+    words_end_ms: i64,
+    has_next: u8,
+    next_time_ms: i64,
+    has_final_dur: u8,
+    final_dur_ms: i64,
+) -> i64 {
+    compute_line_end_time(
+        line_time_ms,
+        has_end != 0,
+        end_time_ms,
+        has_words_end != 0,
+        words_end_ms,
+        has_next != 0,
+        next_time_ms,
+        has_final_dur != 0,
+        final_dur_ms,
+    )
+}
+
+@export("bl_word_progress_ratio")
+pub fn bl_word_progress_ratio(start_sec: f64, end_sec: f64, position_ms: i64) -> f64 {
+    word_progress_ratio(start_sec, end_sec, position_ms)
+}
+
+@export("bl_assign_line_alignments")
+pub fn bl_assign_line_alignments(
+    agent_codes_le: [u8],
+    respect_agent_positioning: u8,
+    base_align: u8,
+    mut out_aligns: [u8],
+) -> u32 {
+    let codes = read_i32_le_slice(agent_codes_le)
+    let aligns = assign_line_alignments(codes, respect_agent_positioning != 0, base_align)
+    let n = aligns.len()
+    let cap = out_aligns.len()
+    let to_copy = if n < cap { n } else { cap }
+    for i in 0..to_copy {
+        out_aligns[i] = aligns[i]
+    }
+    n.to_u32()
+}
+
+@export("bl_playlist_total_duration")
+pub fn bl_playlist_total_duration(durations_le: [u8], has_more: u8, loaded_count: i64) -> i64 {
+    let durations = read_i64_le_slice(durations_le)
+    playlist_total_duration(durations, has_more != 0, loaded_count)
+}
+
+@export("bl_validate_json")
+pub fn bl_validate_json(raw: [u8]) -> u8 {
+    if validate_json(raw) { 1 } else { 0 }
+}
+
+@export("bl_strip_json_array_item")
+pub fn bl_strip_json_array_item(raw: [u8], key: [u8], drop_index: u32, mut out: [u8]) -> u32 {
+    let s_raw = std.text.from_utf8_slice(raw) catch { Malformed { .. } => return 0 }
+    let s_key = std.text.from_utf8_slice(key) catch { Malformed { .. } => return 0 }
+    let .Some(cleaned) = strip_json_array_item(s_raw, s_key, drop_index.to_u64()) else { return 0 }
+    copy_bytes_out(cleaned, mut out)
+}
+
+@export("bl_extract_json_string")
+pub fn bl_extract_json_string(raw: [u8], key: [u8], mut out: [u8]) -> u32 {
+    let s_key = std.text.from_utf8_slice(key) catch { Malformed { .. } => return 0 }
+    let .Some(val) = extract_json_string(raw, s_key) else { return 0 }
+    copy_bytes_out(val, mut out)
+}

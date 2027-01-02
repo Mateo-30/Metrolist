@@ -1,5 +1,6 @@
 package com.metrolist.android.playback
 
+import com.metrolist.shared.blood.BloodCore
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.utils.normalizeForSearch
 
@@ -72,28 +73,12 @@ internal object VoiceSearchMatcher {
     private fun fuzzyScore(
         queryTokens: Set<String>,
         titleTokens: Set<String>,
-    ): Double {
-        if (queryTokens.isEmpty() || titleTokens.isEmpty()) return 0.0
-
-        val matchedQuery =
-            queryTokens.count { q ->
-                titleTokens.any { t -> q == t || jaroWinkler(q, t) >= FUZZY_THRESHOLD }
-            }
-        val matchedTitle =
-            titleTokens.count { t ->
-                queryTokens.any { q -> q == t || jaroWinkler(q, t) >= FUZZY_THRESHOLD }
-            }
-
-        if (matchedQuery == 0 || matchedTitle == 0) return 0.0
-
-        val titleCoverage = matchedTitle.toDouble() / titleTokens.size
-        val queryCoverage = matchedQuery.toDouble() / queryTokens.size
-        return if (titleCoverage + queryCoverage > 0) {
-            (2.0 * titleCoverage * queryCoverage) / (titleCoverage + queryCoverage) // harmonic mean
-        } else {
-            0.0
-        }
-    }
+    ): Double =
+        BloodCore.fuzzyTokenScore(
+            queryTokens.joinToString(" "),
+            titleTokens.joinToString(" "),
+            FUZZY_THRESHOLD,
+        )
 
     private fun normalizedLowercase(text: String): String = text.normalizeForSearch()
 
@@ -105,57 +90,11 @@ internal object VoiceSearchMatcher {
             .split(WHITESPACE_REGEX)
             .filter { it.isNotBlank() }
 
-    /** Uses Jaro-Winkler distance for token similarity. */
+    /** Delegates Jaro-Winkler similarity to the native Blood core. */
     internal fun jaroWinkler(
         s1: String,
         s2: String,
-    ): Double {
-        if (s1 == s2) return 1.0
-        if (s1.isEmpty() || s2.isEmpty()) return 0.0
-
-        val maxDist = (maxOf(s1.length, s2.length) / 2) - 1
-        if (maxDist < 0) return 0.0
-
-        var matches = 0
-        val s1Matches = BooleanArray(s1.length)
-        val s2Matches = BooleanArray(s2.length)
-
-        for (i in s1.indices) {
-            val start = maxOf(0, i - maxDist)
-            val end = minOf(s2.length - 1, i + maxDist)
-            for (j in start..end) {
-                if (!s2Matches[j] && s1[i] == s2[j]) {
-                    s1Matches[i] = true
-                    s2Matches[j] = true
-                    matches++
-                    break
-                }
-            }
-        }
-        if (matches == 0) return 0.0
-
-        var transpositions = 0
-        var k = 0
-        for (i in s1.indices) {
-            if (s1Matches[i]) {
-                while (!s2Matches[k]) k++
-                if (s1[i] != s2[k]) transpositions++
-                k++
-            }
-        }
-
-        val jaro =
-            (
-                matches.toDouble() / s1.length +
-                    matches.toDouble() / s2.length +
-                    (matches - transpositions / 2.0) / matches
-            ) / 3.0
-
-        val prefix = s1.commonPrefixWith(s2).length.coerceAtMost(4)
-        val p = 0.1
-        val boostThreshold = 0.7
-        return if (jaro > boostThreshold) jaro + (prefix * p * (1.0 - jaro)) else jaro
-    }
+    ): Double = BloodCore.jaroWinkler(s1, s2)
 
     private const val ARTIST_TOKEN_SIMILARITY = 0.90
     private const val ARTIST_TOKEN_LENGTH_RATIO = 0.75

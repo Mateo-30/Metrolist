@@ -290,6 +290,14 @@ android {
         // The free build ships without Sentry, the in-app updater or install permissions.
         create("foss") {
             dimension = "store"
+            applicationId = "com.bloodlist.music"
+            ndk.abiFilters += "arm64-v8a"
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
         }
     }
 
@@ -328,7 +336,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (hasReleaseSigning) signingConfigs["release"] else null
+            signingConfig = if (hasReleaseSigning) signingConfigs["release"] else signingConfigs.getByName("debug")
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -554,4 +562,37 @@ tasks.matching { it.name.endsWith("UnitTestJavaRes") }.configureEach {
 
 tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+}
+
+val buildBloodCore =
+    tasks.register<Exec>("buildBloodCore") {
+        group = "build"
+        description = "Compiles blood_core as an android-arm64 staticlib with C header"
+        workingDir = rootProject.projectDir
+        commandLine("bash", "blood_core/build_android.sh", layout.buildDirectory.dir("blood_core").get().asFile.absolutePath)
+        inputs.dir(rootProject.file("blood_core"))
+        outputs.files(
+            layout.buildDirectory.file("blood_core/libblood_core.a"),
+            layout.buildDirectory.file("blood_core/blood_core.h"),
+        )
+    }
+
+tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake") }.configureEach {
+    dependsOn(buildBloodCore)
+}
+
+val copyBloodlistApk =
+    tasks.register<Copy>("copyBloodlistApk") {
+        group = "build"
+        description = "Copies the fossRelease APK to outputs/bloodlist/Bloodlist-mateop_30.apk"
+        dependsOn("packageFossRelease")
+        from(layout.buildDirectory.dir("outputs/apk/foss/release")) {
+            include("*.apk")
+            rename { "Bloodlist-mateop_30.apk" }
+        }
+        into(layout.buildDirectory.dir("outputs/bloodlist"))
+    }
+
+tasks.matching { it.name == "assembleFossRelease" }.configureEach {
+    finalizedBy(copyBloodlistApk)
 }

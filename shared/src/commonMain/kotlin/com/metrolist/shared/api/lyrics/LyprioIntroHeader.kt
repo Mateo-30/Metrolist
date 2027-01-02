@@ -5,11 +5,7 @@
 
 package com.metrolist.shared.api.lyrics
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
+import com.metrolist.shared.blood.BloodCore
 
 internal fun removeLyprioIntroHeader(
     mlx: String,
@@ -41,9 +37,7 @@ internal fun removeLyprioIntroHeader(
 
     val remaining = document.lines.filterIndexed { i, _ -> i != index }
     if (mlx.trimStart().startsWith('{')) {
-        val root = Json.parseToJsonElement(mlx).jsonObject
-        val lines = root.getValue("lines").jsonArray
-        return JsonObject(root + ("lines" to JsonArray(lines.filterIndexed { i, _ -> i != index }))).toString()
+        return BloodCore.stripJsonArrayItem(mlx, "lines", index) ?: mlx
     }
 
     val lines = mlx.lines()

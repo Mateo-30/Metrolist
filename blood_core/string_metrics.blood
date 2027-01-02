@@ -1,0 +1,348 @@
+namespace blood_core
+
+// Computes Levenshtein edit distance over UTF-8 codepoints (matches Kotlin String semantics
+// for BMP characters and handles supplementary characters cleanly).
+pub fn levenshtein_distance(a: str, b: str) -> u64 {
+    if a == b {
+        return 0
+    }
+    let ca = codepoints(a)
+    let cb = codepoints(b)
+    let na = ca.len()
+    let nb = cb.len()
+    if na == 0 {
+        return nb
+    }
+    if nb == 0 {
+        return na
+    }
+    let use_a_outer = na >= nb
+    let n_long = if use_a_outer { na } else { nb }
+    let n_short = if use_a_outer { nb } else { na }
+    let prev: Vec<u64> = Vec.with_capacity(n_short + 1)
+    for j in 0..=n_short {
+        prev.push(j)
+    }
+    let curr: Vec<u64> = Vec.filled(n_short + 1, 0)
+    for i in 0..n_long {
+        curr[0] = i + 1
+        let ch_long = if use_a_outer { ca[i] } else { cb[i] }
+        for j in 0..n_short {
+            let ch_short = if use_a_outer { cb[j] } else { ca[j] }
+            let sub = prev[j] + (if ch_long == ch_short { 0 } else { 1 })
+            let del = prev[j + 1] + 1
+            let ins = curr[j] + 1
+            let best = if sub < del { sub } else { del }
+            curr[j + 1] = if ins < best { ins } else { best }
+        }
+        for j in 0..=n_short {
+            prev[j] = curr[j]
+        }
+    }
+    prev[n_short]
+}
+
+// Normalized Levenshtein similarity in [0.0, 1.0].
+pub fn levenshtein_similarity(a: str, b: str) -> f64 {
+    if a == b {
+        return 1.0
+    }
+    let ca = codepoints(a)
+    let cb = codepoints(b)
+    let max_len = if ca.len() > cb.len() { ca.len() } else { cb.len() }
+    if max_len == 0 {
+        return 1.0
+    }
+    let dist = levenshtein_distance(a, b)
+    1.0 - (dist.to_f64() / max_len.to_f64())
+}
+
+// Exact port of VoiceSearchMatcher.jaroWinkler (prefix weight 0.1, max prefix 4, boost threshold 0.7).
+pub fn jaro_winkler(s1: str, s2: str) -> f64 {
+    if s1 == s2 {
+        return 1.0
+    }
+    let c1 = codepoints(s1)
+    let c2 = codepoints(s2)
+    let l1 = c1.len()
+    let l2 = c2.len()
+    if l1 == 0 || l2 == 0 {
+        return 0.0
+    }
+    let max_len = if l1 > l2 { l1 } else { l2 }
+    if max_len < 2 {
+        return 0.0
+    }
+    let max_dist = (max_len / 2) - 1
+    let m1: Vec<bool> = Vec.filled(l1, false)
+    let m2: Vec<bool> = Vec.filled(l2, false)
+    let matches: u64 = 0
+
+    for i in 0..l1 {
+        let start = if i > max_dist { i - max_dist } else { 0 }
+        let raw_end = i + max_dist + 1
+        let end = if raw_end < l2 { raw_end } else { l2 }
+        for j in start..end {
+            if !m2[j] && c1[i] == c2[j] {
+                m1[i] = true
+                m2[j] = true
+                matches += 1
+                break
+            }
+        }
+    }
+    if matches == 0 {
+        return 0.0
+    }
+
+    let transpositions: u64 = 0
+    let k: u64 = 0
+    for i in 0..l1 {
+        if m1[i] {
+            while k < l2 && !m2[k] {
+                k += 1
+            }
+            if k < l2 && c1[i] != c2[k] {
+                transpositions += 1
+            }
+            k += 1
+        }
+    }
+
+    let mf = matches.to_f64()
+    let jaro = ((mf / l1.to_f64()) + (mf / l2.to_f64()) + ((mf - transpositions.to_f64() / 2.0) / mf)) / 3.0
+    let min_len = if l1 < l2 { l1 } else { l2 }
+    let prefix_limit = if min_len < 4 { min_len } else { 4 }
+    let prefix: u64 = 0
+    for i in 0..prefix_limit {
+        if c1[i] == c2[i] {
+            prefix += 1
+        } else {
+            break
+        }
+    }
+    if jaro > 0.7 {
+        jaro + (prefix.to_f64() * 0.1 * (1.0 - jaro))
+    } else {
+        jaro
+    }
+}
+
+// Harmonic mean token coverage score matching VoiceSearchMatcher.fuzzyScore.
+// Tokens are separated by ASCII spaces or newlines.
+pub fn fuzzy_token_score(query_tokens_raw: str, title_tokens_raw: str, threshold: f64) -> f64 {
+    let q_tokens = split_unique_tokens(query_tokens_raw)
+    let t_tokens = split_unique_tokens(title_tokens_raw)
+    if q_tokens.is_empty() || t_tokens.is_empty() {
+        return 0.0
+    }
+    let matched_q: u64 = 0
+    for i in 0..q_tokens.len() {
+        let q = q_tokens[i]
+        let found = false
+        for j in 0..t_tokens.len() {
+            let t = t_tokens[j]
+            if q == t || jaro_winkler(q, t) >= threshold {
+                found = true
+                break
+            }
+        }
+        if found {
+            matched_q += 1
+        }
+    }
+    let matched_t: u64 = 0
+    for i in 0..t_tokens.len() {
+        let t = t_tokens[i]
+        let found = false
+        for j in 0..q_tokens.len() {
+            let q = q_tokens[j]
+            if q == t || jaro_winkler(q, t) >= threshold {
+                found = true
+                break
+            }
+        }
+        if found {
+            matched_t += 1
+        }
+    }
+    if matched_q == 0 || matched_t == 0 {
+        return 0.0
+    }
+    let tc = matched_t.to_f64() / t_tokens.len().to_f64()
+    let qc = matched_q.to_f64() / q_tokens.len().to_f64()
+    if tc + qc > 0.0 {
+        (2.0 * tc * qc) / (tc + qc)
+    } else {
+        0.0
+    }
+}
+
+// Simple ASCII-case-folded fuzzy ranking over newline-separated candidate strings.
+// Returns indices sorted by descending score (higher = better match).
+pub fn fuzzy_rank_indices(query: str, candidates_nl: str, min_score: f64, max_results: u64) -> Vec<u64> {
+    let q_norm = normalize_ascii_lower(query)
+    if q_norm.is_empty() || max_results == 0 {
+        return []
+    }
+    let q_toks = split_unique_tokens(q_norm)
+    let lines = candidates_nl.split("\n")
+    let scores: Vec<f64> = Vec.with_capacity(lines.len())
+    let indices: Vec<u64> = Vec.with_capacity(lines.len())
+    for i in 0..lines.len() {
+        let cand = normalize_ascii_lower(lines[i])
+        if cand.is_empty() {
+            continue
+        }
+        let s = if cand == q_norm {
+            1.0
+        } else if cand.contains(q_norm) {
+            let ratio = q_norm.len().to_f64() / cand.len().to_f64()
+            0.85 + 0.14 * ratio
+        } else {
+            let c_toks = split_unique_tokens(cand)
+            let tok_s = fuzzy_token_score_lists(q_toks, c_toks, 0.85)
+            let lev_s = levenshtein_similarity(q_norm, cand)
+            if tok_s > lev_s { tok_s } else { lev_s }
+        }
+        if s >= min_score {
+            scores.push(s)
+            indices.push(i)
+        }
+    }
+    // Simple insertion/selection sort (descending score, stable by index).
+    let n = indices.len()
+    for i in 0..n {
+        let best = i
+        for j in (i + 1)..n {
+            if scores[j] > scores[best] {
+                best = j
+            }
+        }
+        if best != i {
+            let tmp_s = scores[i]
+            scores[i] = scores[best]
+            scores[best] = tmp_s
+            let tmp_i = indices[i]
+            indices[i] = indices[best]
+            indices[best] = tmp_i
+        }
+    }
+    let take = if n < max_results { n } else { max_results }
+    indices.slice(0, take)
+}
+
+priv fn fuzzy_token_score_lists(q_tokens: Vec<str>, t_tokens: Vec<str>, threshold: f64) -> f64 {
+    if q_tokens.is_empty() || t_tokens.is_empty() {
+        return 0.0
+    }
+    let matched_q: u64 = 0
+    for i in 0..q_tokens.len() {
+        let q = q_tokens[i]
+        let found = false
+        for j in 0..t_tokens.len() {
+            let t = t_tokens[j]
+            if q == t || jaro_winkler(q, t) >= threshold {
+                found = true
+                break
+            }
+        }
+        if found {
+            matched_q += 1
+        }
+    }
+    let matched_t: u64 = 0
+    for i in 0..t_tokens.len() {
+        let t = t_tokens[i]
+        let found = false
+        for j in 0..q_tokens.len() {
+            let q = q_tokens[j]
+            if q == t || jaro_winkler(q, t) >= threshold {
+                found = true
+                break
+            }
+        }
+        if found {
+            matched_t += 1
+        }
+    }
+    if matched_q == 0 || matched_t == 0 {
+        return 0.0
+    }
+    let tc = matched_t.to_f64() / t_tokens.len().to_f64()
+    let qc = matched_q.to_f64() / q_tokens.len().to_f64()
+    if tc + qc > 0.0 { (2.0 * tc * qc) / (tc + qc) } else { 0.0 }
+}
+
+pub fn normalize_ascii_lower(text: str) -> str {
+    let trimmed = text.trim()
+    let out = ""
+    let last_space = true
+    let idx: u64 = 0
+    let n = trimmed.len()
+    while idx < n {
+        let b = trimmed.byte(idx)
+        if b < 128 {
+            if is_ascii_alnum(b) {
+                let lb = if b >= 65 && b <= 90 { b + 32 } else { b }
+                let ch_buf = std.bytes.Bytes.with_capacity(1)
+                ch_buf.push_byte(lb)
+                if (try ch_buf.to_str()) is .Ok(s) {
+                    out.push(s)
+                }
+                last_space = false
+            } else if !last_space {
+                out.push(" ")
+                last_space = true
+            }
+            idx += 1
+        } else {
+            let dec = std.text.decode_char(trimmed, idx)
+            let end_idx = idx + dec.len
+            if end_idx <= n && end_idx > idx {
+                out.push(trimmed[idx..end_idx])
+                last_space = false
+                idx = end_idx
+            } else {
+                idx += 1
+            }
+        }
+    }
+    out.trim().clone()
+}
+
+priv fn is_ascii_alnum(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
+priv fn split_unique_tokens(raw: str) -> Vec<str> {
+    let result: Vec<str> = []
+    let seen: Set<str> = Set.new()
+    let parts = raw.split(" ")
+    for i in 0..parts.len() {
+        let sub = parts[i].split("\n")
+        for j in 0..sub.len() {
+            let tok = sub[j].trim()
+            if !tok.is_empty() {
+                if seen.insert(tok.clone()) {
+                    result.push(tok.clone())
+                }
+            }
+        }
+    }
+    result
+}
+
+priv fn codepoints(s: str) -> Vec<u32> {
+    let out: Vec<u32> = Vec.with_capacity(s.len())
+    let idx: u64 = 0
+    let n = s.len()
+    while idx < n {
+        let dec = std.text.decode_char(s, idx)
+        let cp: u32 = dec.c
+        out.push(cp)
+        let step = if dec.len > 0 { dec.len } else { 1 }
+        idx += step
+    }
+    out
+}

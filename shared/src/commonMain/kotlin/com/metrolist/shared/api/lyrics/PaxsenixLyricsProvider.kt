@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.api.lyrics
 
+import com.metrolist.shared.blood.BloodCore
 import com.metrolist.shared.model.AgentType
 import com.metrolist.shared.network.ExpectedHttpFailureStatusCodes
 import com.metrolist.shared.state.GlobalYouTube
@@ -278,38 +279,7 @@ class PaxsenixLyricsProvider(
     private fun similarity(
         a: String,
         b: String,
-    ): Double {
-        if (a.isEmpty() && b.isEmpty()) return 1.0
-        if (a.isEmpty() || b.isEmpty()) return 0.0
-        if (a == b) return 1.0
-        val distance = levenshtein(a, b)
-        val maxLen = maxOf(a.length, b.length)
-        return 1.0 - distance.toDouble() / maxLen
-    }
-
-    private fun levenshtein(
-        a: String,
-        b: String,
-    ): Int {
-        val (longer, shorter) = if (a.length >= b.length) a to b else b to a
-        var previous = IntArray(shorter.length + 1) { it }
-        var current = IntArray(shorter.length + 1)
-        for (i in longer.indices) {
-            current[0] = i + 1
-            for (j in shorter.indices) {
-                current[j + 1] =
-                    if (longer[i] == shorter[j]) {
-                        previous[j]
-                    } else {
-                        1 + minOf(previous[j], previous[j + 1], current[j])
-                    }
-            }
-            val swap = previous
-            previous = current
-            current = swap
-        }
-        return previous[shorter.length]
-    }
+    ): Double = BloodCore.levenshteinSimilarity(a, b)
 
     private fun getQuality(lyrics: String): Int {
         val parsed = LyricsUtils.parseLyrics(lyrics)

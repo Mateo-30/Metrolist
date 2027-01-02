@@ -62,7 +62,7 @@ import com.metrolist.shared.model.canEdit
 import com.metrolist.shared.model.playlistLazyItemKeys
 import com.metrolist.shared.model.playlistOccurrenceIdentity
 import com.metrolist.shared.model.playlistSearchIndices
-import com.metrolist.shared.model.playlistTotalDuration
+import com.metrolist.shared.blood.BloodCore
 import com.metrolist.shared.model.withLocalArtwork
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
@@ -214,7 +214,12 @@ fun PlaylistContent(
 
     val duration =
         remember(durationSongs, hasMoreSongs, loadedSongCount) {
-            playlistTotalDuration(durationSongs, hasMoreSongs, loadedSongCount)
+            if (durationSongs.any { it.duration == null || it.duration <= 0 }) {
+                null
+            } else {
+                val durations = LongArray(durationSongs.size) { index -> durationSongs[index].duration ?: 0L }
+                BloodCore.playlistTotalDuration(durations, hasMoreSongs, loadedSongCount)
+            }
         }
     // YouTube's own text is only a fallback until every song has loaded and the total is known.
     val durationText = duration?.let { totalDurationText(it) } ?: playlist?.durationText?.takeIf(String::isNotBlank)

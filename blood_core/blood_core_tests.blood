@@ -1,0 +1,74 @@
+namespace blood_core
+
+test "levenshtein distance and similarity" {
+    assert levenshtein_distance("", "") == 0
+    assert levenshtein_distance("metrolist", "metrolist") == 0
+    assert levenshtein_distance("bloodlist", "metrolist") == 5
+    assert levenshtein_distance("kitten", "sitting") == 3
+    assert levenshtein_distance("canción", "cancion") == 1
+    let sim = levenshtein_similarity("bloodlist", "bloodlist")
+    assert sim == 1.0
+    let near = levenshtein_similarity("hello", "hallo")
+    assert near > 0.79 && near < 0.81
+}
+
+test "jaro winkler and fuzzy token score" {
+    assert jaro_winkler("martha", "marhta") > 0.96
+    assert jaro_winkler("abc", "xyz") == 0.0
+    assert jaro_winkler("same", "same") == 1.0
+    let score = fuzzy_token_score("bohemian rapsody", "bohemian rhapsody", 0.85)
+    assert score > 0.99
+    assert fuzzy_token_score("cat", "symphony", 0.85) == 0.0
+    let ranked = fuzzy_rank_indices("night", "daylight\nmidnight drive\nquiet night\nzero", 0.5, 5)
+    assert ranked.len() >= 2
+}
+
+test "lrc offset and timestamp parsing" {
+    let lrc = "[ti:Song]\n[offset: +250]\n[00:12.50]Hello\n[OFFSET:-150]\n"
+    assert lrc_offset_ms(lrc) == -150
+    assert lrc_offset_ms("[00:01.00]No offset") == 0
+    assert parse_timestamp_ms("01:02.345") == 62_345
+    assert parse_timestamp_ms("02:10.50") == 130_500
+    assert parse_timestamp_ms("00:05:1") == 5_100
+    assert parse_timestamp_ms("03:45") == 225_000
+    assert parse_timestamp_ms("bad") == -1
+}
+
+test "lyrics timing math and alignment" {
+    assert combined_lyrics_offset_ms(2000000000, 2000000000) == 2147483647
+    assert shift_timestamp_ms(500, -1000) == 0
+    assert shift_timestamp_ms(500, 250) == 750
+    let times: Vec<i64> = [1000, 3000, 6000]
+    assert find_current_line_index(times, 500, 100) == -1
+    assert find_current_line_index(times, 2950, 100) == 1
+    assert find_current_line_index(times, 9000, 100) == 2
+    assert compute_line_end_time(1000, true, 4000, true, 4500, true, 5000, false, 0) == 4500
+    assert compute_line_end_time(1000, false, 0, false, 0, true, 5000, false, 0) == 5000
+    assert compute_line_end_time(1000, false, 0, false, 0, false, 0, true, 5000) == 6000
+    let p = word_progress_ratio(1.0, 3.0, 2000)
+    assert p > 0.49 && p < 0.51
+    let agents: Vec<i32> = [3, 3, 4, 1, 0]
+    let aligns = assign_line_alignments(agents, true, 1)
+    assert aligns[0] == 0
+    assert aligns[1] == 0
+    assert aligns[2] == 2
+    assert aligns[3] == 1
+    assert aligns[4] == 1
+}
+
+test "playlist duration and json helpers" {
+    let d: Vec<i64> = [120, 180, 60]
+    assert playlist_total_duration(d, false, 3) == 360
+    assert playlist_total_duration(d, true, 3) == -1
+    assert playlist_total_duration(d, false, 2) == -1
+    let with_zero: Vec<i64> = [120, 0]
+    assert playlist_total_duration(with_zero, false, 2) == -1
+    assert validate_json("{\"title\":\"Bloodlist\",\"lines\":[{\"text\":\"A\"},{\"text\":\"B\"}]}")
+    assert !validate_json("{broken")
+    let title = extract_json_string("{\"title\":\"Bloodlist\"}", "title") ?? ""
+    assert title == "Bloodlist"
+    let stripped = strip_json_array_item("{\"lines\":[{\"t\":1},{\"t\":2},{\"t\":3}]}", "lines", 0) ?? ""
+    assert stripped == "{\"lines\":[{\"t\":2},{\"t\":3}]}"
+    let stripped_last = strip_json_array_item("{\"lines\":[{\"t\":1},{\"t\":2}]}", "lines", 1) ?? ""
+    assert stripped_last == "{\"lines\":[{\"t\":1}]}"
+}

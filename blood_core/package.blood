@@ -1,0 +1,26 @@
+Package {
+    name: "blood_core"
+    version: "0.1.0"
+    ffi: Ffi {
+        symbols: [
+            "bl_version",
+            "bl_levenshtein_distance",
+            "bl_levenshtein_similarity",
+            "bl_jaro_winkler",
+            "bl_fuzzy_token_score",
+            "bl_fuzzy_rank_indices",
+            "bl_lrc_offset_ms",
+            "bl_parse_timestamp_ms",
+            "bl_combined_lyrics_offset_ms",
+            "bl_find_current_line_index",
+            "bl_compute_line_end_time",
+            "bl_shift_timestamp_ms",
+            "bl_word_progress_ratio",
+            "bl_assign_line_alignments",
+            "bl_playlist_total_duration",
+            "bl_validate_json",
+            "bl_strip_json_array_item",
+            "bl_extract_json_string",
+        ]
+    }
+}

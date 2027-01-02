@@ -1,0 +1,20 @@
+namespace blood_core
+
+// Exact port of PlaylistDuration.playlistTotalDuration.
+// Returns total duration in seconds when complete and all songs have positive durations,
+// or -1 when unknown/incomplete.
+pub fn playlist_total_duration(durations: [i64], has_more: bool, loaded_count: i64) -> i64 {
+    let n = durations.len().to_i64()
+    if has_more || n == 0 || n != loaded_count {
+        return -1
+    }
+    let sum: i64 = 0
+    for i in 0..durations.len() {
+        let d = durations[i]
+        if d <= 0 {
+            return -1
+        }
+        sum += d
+    }
+    sum
+}

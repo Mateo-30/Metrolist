@@ -21,3 +21,6 @@
 -keep class com.metrolist.shared.scrobble.ScrobbleManager$** { *; }
 
 # PrivilegedInstaller reaches Shizuku's private newProcess through reflection.
+
+# Preserve Blood native JNI bridge entrypoints in release builds.
+-keep class com.metrolist.shared.blood.BloodCoreNative { *; }

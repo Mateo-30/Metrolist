@@ -7,6 +7,7 @@ package com.metrolist.shared.api.lyrics
 
 import androidx.compose.ui.text.style.TextAlign
 import com.metrolist.shared.api.musicvideo.MusicVideoMatcher
+import com.metrolist.shared.blood.BloodCore
 import com.metrolist.shared.model.AgentInfo
 import com.metrolist.shared.model.AgentType
 import com.metrolist.shared.model.LyricsEntry
@@ -101,7 +102,7 @@ object LyricsUtils {
     fun combinedLyricsOffsetMs(
         songOffsetMs: Int,
         globalOffsetMs: Int,
-    ): Int = (songOffsetMs.toLong() + globalOffsetMs).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+    ): Int = BloodCore.combinedLyricsOffsetMs(songOffsetMs, globalOffsetMs)
 
     fun lyricsPositionForOffset(
         playbackPositionMs: Long,
@@ -121,10 +122,9 @@ object LyricsUtils {
         lines: List<LyricsEntry>,
         position: Long,
     ): Int {
-        for (index in lines.indices) {
-            if (lines[index].time >= position + LINE_SELECTION_LOOK_AHEAD_MS) return index - 1
-        }
-        return lines.lastIndex
+        if (lines.isEmpty()) return -1
+        val times = LongArray(lines.size) { index -> lines[index].time }
+        return BloodCore.findCurrentLineIndex(times, position, LINE_SELECTION_LOOK_AHEAD_MS)
     }
 
     fun getLineEndTime(
@@ -132,29 +132,14 @@ object LyricsUtils {
         nextLine: LyricsEntry?,
         finalLineDurationMs: Long? = null,
     ): Long {
-        val words = line.words
-        val wordsEnd = words?.maxOfOrNull { (it.endTime * 1000).toLong() }
-        return when {
-            line.endTime != null || wordsEnd != null -> {
-                maxOf(line.endTime ?: Long.MIN_VALUE, wordsEnd ?: Long.MIN_VALUE)
-            }
-
-            nextLine != null -> {
-                nextLine.time
-            }
-
-            finalLineDurationMs != null -> {
-                if (line.time > Long.MAX_VALUE - finalLineDurationMs.coerceAtLeast(0L)) {
-                    Long.MAX_VALUE - 2_000L
-                } else {
-                    (line.time + finalLineDurationMs.coerceAtLeast(0L)).coerceAtMost(Long.MAX_VALUE - 2_000L)
-                }
-            }
-
-            else -> {
-                Long.MAX_VALUE
-            }
-        }.coerceAtMost(Long.MAX_VALUE - 2_000L)
+        val wordsEnd = line.words?.maxOfOrNull { (it.endTime * 1000).toLong() }
+        return BloodCore.computeLineEndTime(
+            lineTimeMs = line.time,
+            endTimeMs = line.endTime,
+            wordsEndMs = wordsEnd,
+            nextLineTimeMs = nextLine?.time,
+            finalLineDurationMs = finalLineDurationMs,
+        )
     }
 
     fun textAlignment(lyricsTextPosition: String): TextAlign =
@@ -170,75 +155,46 @@ object LyricsUtils {
         respectAgentPositioning: Boolean = true,
         lyricsTextPosition: String = "CENTER",
     ): Map<Int, TextAlign> {
+        if (lyrics.isEmpty()) return emptyMap()
         val base = textAlignment(lyricsTextPosition)
-
-        val assignments = mutableMapOf<Int, TextAlign>()
-        var currentSideIsLeft = true
-        var lastPersonId: String? = null
-        var rightCount = 0
-        var totalCount = 0
-
-        lyrics.forEachIndexed { index, line ->
-            val singerId = line.agent
-            var textAlign: TextAlign
-
-            if (singerId != null) {
-                val agentInfo = agents[singerId]
-                val type =
-                    when {
-                        agentInfo?.type == AgentType.GROUP -> "group"
-                        agentInfo?.type == AgentType.OTHER -> "other"
-                        agentInfo != null -> "person"
-                        singerId == "v1000" || singerId.startsWith("g") -> "group"
-                        singerId == "v2000" || singerId.startsWith("o") -> "other"
-                        else -> "person"
-                    }
-
-                textAlign =
-                    when {
-                        type == "group" -> {
-                            TextAlign.Center
-                        }
-
-                        !respectAgentPositioning -> {
-                            base
-                        }
-
-                        else -> {
-                            if (lastPersonId == null) {
-                                currentSideIsLeft = type != "other"
-                            } else if (singerId != lastPersonId) {
-                                currentSideIsLeft = !currentSideIsLeft
-                            }
-                            lastPersonId = singerId
-                            if (currentSideIsLeft) TextAlign.Start else TextAlign.End
-                        }
-                    }
-            } else {
-                textAlign = base
+        val baseCode: Byte =
+            when (base) {
+                TextAlign.Start -> 0
+                TextAlign.End -> 2
+                else -> 1
             }
-
-            if (textAlign != TextAlign.Center) {
-                totalCount++
-                if (textAlign == TextAlign.End) rightCount++
-            }
-            assignments[index] = textAlign
-        }
-
-        if (respectAgentPositioning && totalCount > 0 &&
-            (rightCount.toFloat() / totalCount) >= 0.85f
-        ) {
-            assignments.keys.forEach { idx ->
-                assignments[idx] =
-                    when (assignments[idx]) {
-                        TextAlign.Start -> TextAlign.End
-                        TextAlign.End -> TextAlign.Start
-                        else -> assignments[idx]!!
+        val personIds = mutableMapOf<String, Int>()
+        var nextPersonCode = 3
+        val agentCodes =
+            IntArray(lyrics.size) { index ->
+                val singerId = lyrics[index].agent
+                if (singerId == null) {
+                    0
+                } else {
+                    val agentInfo = agents[singerId]
+                    when {
+                        agentInfo?.type == AgentType.GROUP -> 1
+                        agentInfo?.type == AgentType.OTHER -> 2
+                        agentInfo != null -> personIds.getOrPut(singerId) { nextPersonCode++ }
+                        singerId == "v1000" || singerId.startsWith("g") -> 1
+                        singerId == "v2000" || singerId.startsWith("o") -> 2
+                        else -> personIds.getOrPut(singerId) { nextPersonCode++ }
                     }
+                }
+            }
+        val codes = BloodCore.assignLineAlignments(agentCodes, respectAgentPositioning, baseCode)
+        return buildMap(codes.size) {
+            for (index in codes.indices) {
+                put(
+                    index,
+                    when (codes[index].toInt()) {
+                        0 -> TextAlign.Start
+                        2 -> TextAlign.End
+                        else -> TextAlign.Center
+                    },
+                )
             }
         }
-
-        return assignments
     }
 }
 
